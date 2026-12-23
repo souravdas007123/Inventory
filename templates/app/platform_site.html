@@ -24,7 +24,7 @@
 <div><label for="upi_id">UPI ID for shops that pay by UPI (leave blank to switch UPI payment off)</label>
 <input id="upi_id" name="upi_id" value="{{ values.upi_id|default_if_none:'' }}" placeholder="socialflymedicine@okhdfcbank" autocapitalize="none" spellcheck="false" style="width:100%"></div>
 <div><label for="upi_name">Name shown in the payer's UPI app</label>
-<input id="upi_name" name="upi_name" maxlength="40" value="{{ values.upi_name|default_if_none:'' }}" placeholder="Socialfly Medicine billing software" style="width:100%">
+<input id="upi_name" name="upi_name" maxlength="40" value="{{ values.upi_name|default_if_none:'' }}" placeholder="Socialfly Medicine Billing Software" style="width:100%">
 <p class="mut" style="margin:4px 0 0">A shop sees a QR code and this UPI ID with the amount, pays, and types the UPI reference number. You approve it under <a href="{% url 'platform_payments' %}">Payments</a>.</p></div>
 <h3 style="margin:6px 0 0">Invoices: your business details</h3>
 <p class="mut" style="margin:0">Printed on the tax invoice of every payment. Without a GST number the invoices carry no tax. Old invoices never change when you edit this.</p>

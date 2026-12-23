@@ -1,6 +1,6 @@
 {% autoescape off %}Hello,
 
-Someone asked to choose a new password for your Socialfly Medicine billing software account ({{ email }}) at {{ domain }}.
+Someone asked to choose a new password for your Socialfly Medicine Billing Software account ({{ email }}) at {{ domain }}.
 
 Open this link to choose a new password. It works for 24 hours and only once:
 
@@ -8,5 +8,5 @@ Open this link to choose a new password. It works for 24 hours and only once:
 
 If you did not ask for this, you can ignore this email. Your password stays the same.
 
-Socialfly Medicine billing software
+Socialfly Medicine Billing Software
 {% endautoescape %}
