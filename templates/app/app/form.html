@@ -1,0 +1,991 @@
+{% extends "app/base.html" %}
+{% load icons %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="head"><h1>{{ title }}</h1><a class="btn ghost" href="{{ back_url }}">← Back</a></div>
+{% if key == 'bills' and held_list %}
+<div class="card" style="margin-bottom:12px" id="held-bar">
+  <b>{% icon 'pause' %} Bills on hold ({{ held_list|length }})</b>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+    {% for h in held_list %}<div style="display:flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:4px 6px{% if h.id == held_id %};background:var(--soft){% endif %}">
+      <a class="btn sm" href="?resume={{ h.id }}" title="Open this bill again">{% icon 'play' %} {{ h.label }} · {{ h.count }} item{{ h.count|pluralize }} · {{ h.time }}</a>
+      <form method="post" action="{% url 'bill_hold_discard' h.id %}" style="display:inline" data-confirm="Discard this held bill? It cannot be brought back." data-confirm-yes="Yes, discard">{% csrf_token %}<button class="btn red sm" title="Discard this held bill">{% icon 'x' %}</button></form>
+    </div>{% endfor %}
+  </div>
+</div>
+{% endif %}
+<form method="post" class="card">{% csrf_token %}
+  {% if key == 'bills' and held_id %}<input type="hidden" name="held_id" value="{{ held_id }}">{% endif %}
+  {% if key == 'bills' and not form.instance.pk %}<input type="hidden" name="offline_id" id="offline_id" value="">{% endif %}
+  {% if note %}<div class="msg success">{{ note }}</div>{% endif %}
+  {{ form.non_field_errors }}
+  {% if warnings %}<div class="msg warning" id="warn-box"><b>Please double-check before saving:</b>
+    <ul style="margin:6px 0 0 18px">{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+    <div style="margin-top:8px">Everything is correct? Press <b>Save anyway</b>. Otherwise fix the entry and save again.</div></div>{% endif %}
+  {% for h in form.hidden_fields %}{{ h }}{% endfor %}
+  <div class="grid">
+    {% for f in form.visible_fields %}<div class="fld"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+      {% if f.help_text %}<small>{{ f.help_text }}</small>{% endif %}{{ f.errors }}</div>{% endfor %}
+  </div>
+
+  {% if fs %}
+  <div id="items-sec">
+  <h3>{{ inline_title }}</h3>
+  {% if key == 'bills' %}
+  <div id="oos-bar" class="msg msg-row error" role="alert" style="display:none"></div>
+  <div id="scan-box" style="margin-bottom:12px">
+    <input id="scan" type="text" autocomplete="off" placeholder="Scan a barcode or type a medicine name (press Enter to add)">
+    <small style="color:var(--mute);display:block;margin-top:4px">Shortcuts: <b>F2</b> search · <b>Enter</b> next field · <b>F9</b> save bill</small>
+    <div id="scan-results" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
+  </div>
+  {% endif %}
+  {% if key == 'purchases' %}
+  {% if po %}<div class="msg info">{% icon 'download' %} Receiving <b>{{ po.number }}</b> from <b>{{ po.supplier }}</b>: {{ po.lines }}. Products and quantities are filled in, and prices come from the last purchase. Enter the bill's batch, expiry and check the prices.</div>{% endif %}
+  {% if no_products %}<div class="msg info"><b>No products yet - no import needed.</b> Type the medicine name below and press Enter. If it is not in the system, it is created right here (GST and unit are suggested) and added to this invoice. Next time it is already there.</div>{% endif %}
+  <div id="pq-box" style="margin-bottom:10px"><input id="pq" type="text" autocomplete="off" placeholder="Type a medicine name or barcode and press Enter to add it to this invoice">
+    <div id="pq-res" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div>
+  <div style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    {% if can_add_product %}<button type="button" class="btn ghost sm" id="new-product" title="Add a medicine that is not in Products yet, without leaving this page">{% icon 'plus' %} New product</button>{% endif %}
+    {% if not form.instance.pk %}<button type="button" class="btn ghost sm" id="copy-last">↻ Copy items from this supplier's last invoice</button>{% endif %}<small id="copy-msg" style="color:var(--mute)"></small></div>{% endif %}
+  {{ fs.management_form }}{{ fs.non_form_errors }}
+  <div class="tw"><table class="t stack{% if key == 'purchases' %} hide-extra{% endif %}" id="items-table">
+    <thead><tr>{% for f in fs.empty_form.visible_fields %}{% if f.name == 'DELETE' %}<th class="delcell">Remove</th>{% else %}<th>{{ f.label }}</th>{% endif %}{% endfor %}</tr></thead>
+    <tbody id="rows">
+      {% for r in fs %}<tr>{% for h in r.hidden_fields %}{{ h }}{% endfor %}{{ r.non_field_errors }}
+        {% for f in r.visible_fields %}{% if f.name == 'DELETE' %}<td class="delcell" data-label="Remove">{{ f }}<button type="button" class="rowdel" title="Remove this row" aria-label="Remove this row">{% icon 'x' %}</button></td>{% else %}<td data-label="{{ f.label }}">{{ f }}{{ f.errors }}</td>{% endif %}{% endfor %}</tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <button type="button" class="btn ghost" id="add" style="margin-top:10px">+ Add row</button>
+  {% if key == 'purchases' %}<button type="button" class="btn ghost" id="toggle-extra" style="margin-top:10px">▸ More details (rack, row, location, composition)</button>{% endif %}
+  <style>
+    .delcell input[type=checkbox]{display:none}.delcell{text-align:center}
+    .rowdel{flex:none;border:1px solid var(--line);background:transparent;color:#c0392b;border-radius:8px;width:32px;height:32px;font:inherit;font-weight:700;cursor:pointer;line-height:1}
+    .rowdel:hover,.rowdel:focus-visible{background:#c0392b;color:#fff;outline:none}
+    tr.row-deleted td{opacity:.45}tr.row-deleted td select,tr.row-deleted td input{text-decoration:line-through;pointer-events:none}
+    tr.row-deleted td .rowdel{opacity:1;pointer-events:auto;background:var(--pri);color:#fff;border-color:var(--pri)}
+    @media(max-width:820px){.rowdel{width:40px;height:40px}}
+    .btn.oos{border-color:var(--red-t);color:var(--red-t);background:transparent;opacity:.92}
+    .btn.oos:hover{background:color-mix(in srgb,var(--red-t) 10%,transparent)}
+    .oos-tag{display:inline-block;margin-left:6px;padding:0 8px;border-radius:99px;font-size:11px;font-weight:700;background:var(--red-t);color:#fff;white-space:nowrap}
+    .oos-panel{flex:1 1 100%;border:1.5px solid var(--red-t);border-radius:12px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .oos-panel .oos-h{flex:1 1 100%;font-weight:700;color:var(--red-t)}.oos-panel .oos-s{flex:1 1 100%;font-size:12px;color:var(--mute)}
+    #items-table tr.row-oos>td{background:color-mix(in srgb,var(--red-t) 9%,transparent)}
+    #items-table tr.row-oos>td:first-child{box-shadow:inset 3px 0 0 var(--red-t)}
+    #items-table tr.row-oos+tr.hintrow>td{background:color-mix(in srgb,var(--red-t) 9%,transparent)}
+  </style>
+  {% if key == 'bills' or key == 'purchases' %}
+  <style>
+    .upills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+    .upill{border:1px solid var(--pri);background:transparent;color:var(--prit);border-radius:999px;padding:4px 10px;min-height:28px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+    .upill.on{background:var(--pri);color:#fff}
+    .upill:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+    @media(max-width:820px){.upills{justify-content:flex-end}.upill{min-height:38px;padding:7px 14px;font-size:14px}}
+    .live{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--soft)}
+    .live h3{margin:0 0 6px}
+    .live th.r,.live td.r{text-align:right;white-space:nowrap}
+    .live td.nm{font-weight:600;white-space:normal}.live td.b{font-weight:700}
+    .live .lsum{margin-top:10px;max-width:380px;margin-left:auto}
+    .live .lsum div{display:flex;justify-content:space-between;gap:16px;padding:3px 0;border-bottom:1px dashed var(--line)}
+    .live .lsum div.big{font-size:20px;border-bottom:0;padding-top:8px;color:var(--prit)}
+    .live .lwarn div{margin-top:6px;padding:6px 10px;border-radius:8px;background:#fde7c6;color:#7a4608;font-size:13px}
+    @media(prefers-color-scheme:dark){.live .lwarn div{background:#4a3410;color:#f7d9a3}}
+  </style>
+  <div id="live" class="live" data-kind="{{ key }}" aria-live="polite">
+    <h3>{% if key == 'bills' %}Bill preview{% else %}Invoice preview{% endif %}</h3>
+    <p id="live-empty" style="color:var(--mute);margin:6px 0">Add medicines to see the amounts here.</p>
+    <div class="tw" id="live-tw" style="display:none"><table class="t stack">
+      <thead>{% if key == 'bills' %}<tr><th>Medicine</th><th class="r">Qty × Rate</th><th class="r">Discount</th><th class="r">Taxable</th><th class="r">GST</th><th class="r">Amount</th></tr>
+      {% else %}<tr><th>Medicine</th><th class="r">Qty</th><th class="r">Price (incl. GST)</th><th class="r">Taxable</th><th class="r">GST</th></tr>{% endif %}</thead>
+      <tbody id="live-lines"></tbody></table></div>
+    <div id="live-sum" class="lsum"></div>
+    <div id="live-warn" class="lwarn"></div>
+  </div>
+  {% endif %}
+  <template id="tpl"><tr>{% for h in fs.empty_form.hidden_fields %}{{ h }}{% endfor %}
+    {% for f in fs.empty_form.visible_fields %}{% if f.name == 'DELETE' %}<td class="delcell" data-label="Remove">{{ f }}<button type="button" class="rowdel" title="Remove this row" aria-label="Remove this row">{% icon 'x' %}</button></td>{% else %}<td data-label="{{ f.label }}">{{ f }}</td>{% endif %}{% endfor %}</tr></template>
+  </div>
+  {% endif %}
+
+  <div class="bar">{% if warnings %}<button class="btn" name="confirm_warnings" value="1">{% icon 'check' %} Save anyway</button>{% else %}<button class="btn">{% icon 'save' %} Save</button>{% endif %}{% if key == 'bills' and not form.instance.pk %}<button type="button" class="btn ghost" id="hold-btn" title="Park this bill and open it again later (no stock is used)">{% icon 'pause' %} Hold bill</button>{% endif %}<a class="btn ghost" href="{{ back_url }}">Cancel</a></div>
+</form>
+{% if key == 'bills' and held_resume %}{{ held_resume|json_script:"held-resume" }}{% endif %}
+{% if saved_gst %}{{ saved_gst|json_script:"saved-gst" }}{% endif %}
+{% if key == 'purchases' and can_add_product %}
+<dialog id="np-dialog" class="dlg">
+  <div class="np-head"><h3>{% icon 'plus' %} New product</h3><button type="button" class="btn ghost sm" id="np-close" aria-label="Close">{% icon 'x' %}</button></div>
+  <small id="np-note" style="color:var(--mute);display:block;margin-bottom:10px"></small>
+  <div class="grid">
+    <div class="fld" style="grid-column:1/-1"><label for="np-name">Product name *</label><input id="np-name" maxlength="255" autocomplete="off" placeholder="e.g. Dolo 650"></div>
+    <div class="fld" style="grid-column:1/-1"><label for="np-composition">Composition</label><input id="np-composition" maxlength="255" placeholder="e.g. Paracetamol 650mg"></div>
+    <div class="fld"><label for="np-category">Category</label><input id="np-category" list="np-cats" maxlength="255" autocomplete="off"></div>
+    <div class="fld"><label for="np-brand">Brand</label><input id="np-brand" list="np-brands" maxlength="255" autocomplete="off"></div>
+    <div class="fld"><label for="np-gst">GST (%) *</label><select id="np-gst"><option value="">---</option><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option></select></div>
+    <div class="fld"><label for="np-unit">Base unit *</label><select id="np-unit"><option value="">---</option>{% for u in np_units %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select><small>Smallest unit, e.g. Tablet</small></div>
+    <div class="fld"><label for="np-pack-unit">Pack unit (optional)</label><select id="np-pack-unit"><option value="">None</option>{% for u in np_units %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select></div>
+    <div class="fld"><label for="np-pack-factor">Base units in 1 pack</label><input id="np-pack-factor" type="number" min="2" inputmode="numeric"><small>e.g. 15 when 1 Strip = 15 Tablets</small></div>
+    <div class="fld"><label for="np-schedule">Drug schedule</label><select id="np-schedule">{% for v, l in np_schedules %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    <div class="fld"><label for="np-barcode">Barcode (optional)</label><input id="np-barcode" maxlength="64" autocomplete="off"></div>
+  </div>
+  <div class="msg error" id="np-err" style="display:none;margin:12px 0 0"></div>
+  <div class="bar"><button type="button" class="btn" id="np-save">Add product</button><button type="button" class="btn ghost" id="np-cancel">Cancel</button><span id="np-existing"></span></div>
+  <datalist id="np-cats">{% for c in np_cats %}<option value="{{ c }}">{% endfor %}</datalist>
+  <datalist id="np-brands">{% for b in np_brands %}<option value="{{ b }}">{% endfor %}</datalist>
+</dialog>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}{% if lazy %}<script>{% include "app/lazyselect.js" %}</script>{% endif %}{% if key == 'bills' or key == 'purchases' %}<script>{% include "app/live_calc.js" %}</script>{% endif %}{% if warnings %}
+<script>
+// Once the entry is changed, the warnings no longer apply: the button goes back to a normal Save (which checks again).
+(function () {
+  const btn = document.querySelector('button[name=confirm_warnings]'); if (!btn) return;
+  btn.form.addEventListener('input', () => { btn.removeAttribute('name'); setLabel(btn, '@save Save'); }, {once: true});
+})();
+</script>{% endif %}{% if key == 'bills' %}
+<script>
+const mode = document.getElementById('id_invoice_mode'), orderBox = document.getElementById('id_order'),
+      itemsSec = document.getElementById('items-sec');
+function toggleMode() {
+  const online = mode.value === 'online';
+  orderBox.closest('.fld').style.display = online ? '' : 'none';
+  itemsSec.style.display = online ? 'none' : '';
+  if (!online) orderBox.value = '';
+}
+mode.onchange = toggleMode; toggleMode();
+
+// Show the "Paid now" field only on credit bills
+const payMode = document.getElementById('id_payment_mode'), paidBox = document.getElementById('id_amount_paid');
+function togglePay() { if (payMode && paidBox) paidBox.closest('.fld').style.display = payMode.value === 'CREDIT' ? '' : 'none'; }
+if (payMode) { payMode.addEventListener('change', togglePay); togglePay(); }
+
+// ---- Barcode scan / quick product search ----
+const scan = document.getElementById('scan'), resBox = document.getElementById('scan-results'),
+      rowsBody = document.getElementById('rows');
+const rowField = (tr, name) => tr.querySelector('[name$="-' + name + '"]');
+// ---- Auto rate: the product's MRP (incl. GST) becomes the billing rate before GST, for the selected unit.
+// The bill adds GST on top, so the customer pays exactly the MRP. A rate typed by the user is never overwritten.
+const infoCache = {};
+async function getInfo(id) {
+  if (!(id in infoCache)) {
+    infoCache[id] = fetch('/api/products/lookup/?id=' + encodeURIComponent(id), {credentials: 'same-origin'})
+      .then(r => r.ok ? r.json() : null).then(d => (d && d.results && d.results[0]) || null).catch(() => null)
+      .then(p => { if (!p) delete infoCache[id]; return p; });
+  }
+  return infoCache[id];
+}
+// ---- Units: the unit list of a row shows only this medicine's units, and the base unit is chosen when the medicine is picked ----
+// The units of the row as buttons right under the Unit box (the Unit box itself stays and always shows the same choice)
+function drawPills(tr, p, sel) {
+  const td = sel.closest('td'); if (!td) return;
+  let box = td.querySelector('.upills');
+  if (!p || !p.units || p.units.length < 2) { if (box) box.remove(); return; }      // one unit only: nothing to switch
+  if (!box) { box = document.createElement('div'); box.className = 'upills'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Unit'); td.appendChild(box); }
+  box.textContent = '';
+  p.units.forEach((u, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1;       // Tab keeps going field to field; the pills are for the mouse / finger
+    const on = String(u.id) === sel.value; b.className = 'upill' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = i === 0 ? u.name : u.name + ' ×' + u.factor;
+    b.title = i === 0 ? u.name + ' (base unit)' : '1 ' + u.name + ' = ' + u.factor + ' ' + p.units[0].name;
+    b.onclick = () => { if (sel.value !== String(u.id)) { sel.value = String(u.id); sel.dispatchEvent(new Event('change', {bubbles: true})); } };
+    box.appendChild(b);
+  });
+}
+let RESUMING = false;                       // true while a held bill is being put back: the units saved with it must stay
+function ensureUnits(tr, p, reset) {
+  const sel = rowField(tr, 'unit'); if (!sel || !p || !p.units || !p.units.length) return;
+  const ids = p.units.map(u => String(u.id));
+  let cur = sel.value;
+  if (reset || !ids.includes(cur)) cur = String(p.unit_id);
+  if ([...sel.options].map(o => o.value).join(',') !== ids.join(',')) {
+    sel.textContent = '';
+    p.units.forEach((u, i) => {
+      const o = document.createElement('option'); o.value = String(u.id);
+      o.textContent = i === 0 ? u.name + ' (base unit)' : u.name + ' (1 = ' + u.factor + ' ' + p.units[0].name + ')';
+      sel.appendChild(o);
+    });
+  }
+  sel.value = cur;
+  drawPills(tr, p, sel);
+}
+function applyRate(tr, p) {
+  const rate = rowField(tr, 'rate'); if (!rate || !p || !p.rate1) return;
+  if (rate.value && rate.dataset.auto !== '1') return;           // the user typed their own rate: keep it
+  const uSel = rowField(tr, 'unit');
+  const f = uSel && uSel.value ? p.factors[uSel.value] : 1;
+  if (!f) return;
+  rate.value = (parseFloat(p.rate1) * f).toFixed(2); rate.dataset.auto = '1';
+}
+rowsBody.addEventListener('input', e => { if ((e.target.name || '').endsWith('-rate')) e.target.dataset.auto = '0'; });
+rowsBody.addEventListener('change', async e => {
+  const n = e.target.name || '', tr = e.target.closest('tr');
+  if (!tr || !(n.endsWith('-product') || n.endsWith('-unit'))) return;
+  const sel = rowField(tr, 'product'); if (!sel) return;
+  const newProduct = n.endsWith('-product') && !RESUMING;      // a medicine was picked: start with its base unit
+  showBatches(tr);
+  if (!sel.value) return;
+  const p = await getInfo(sel.value);
+  if (p && rowField(tr, 'product').value === sel.value) { ensureUnits(tr, p, newProduct); applyRate(tr, p); }
+});
+// ---- Batch hint under each row: which batch is sold first (earliest EXP), its expiry and where it is kept (rack / row) ----
+const NEW_BILL = {% if form.instance.pk %}false{% else %}true{% endif %};
+function batchRow(tr, create) {
+  const next = tr.nextElementSibling;
+  if (next && next.classList.contains('hintrow')) return next;
+  if (!create) return null;
+  const hr = document.createElement('tr'); hr.className = 'hintrow';
+  const td = document.createElement('td'); td.colSpan = tr.children.length; td.setAttribute('data-label', '');
+  const box = document.createElement('div'); box.className = 'bh';
+  box.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start';
+  td.appendChild(box); hr.appendChild(td); tr.after(hr);
+  return hr;
+}
+function bchip(box, text, cls) {
+  const b = document.createElement('span'); b.className = 'badge ' + (cls || 'grey'); setLabel(b, text);
+  b.style.cssText = 'white-space:normal;font-weight:500;font-size:12px;padding:3px 10px;text-align:left';
+  box.appendChild(b);
+}
+const fmtExp = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'short', year: 'numeric'});
+const batchTxt = (b, unit) => b.no + ' · ' + (b.exp ? 'EXP ' + fmtExp(b.exp) : 'no EXP date') + ' · ' + (b.where || 'rack not set') + ' · ' + b.qty + ' ' + unit + ' left';
+const expCls = b => b.days === null ? 'grey' : b.days <= 30 ? 'red' : b.days <= 90 ? 'amber' : 'green';
+// ---- Under the row: base unit, pack sizes, stock and the price of each unit ----
+function drawUnits(tr, p, box) {
+  const units = p.units || []; if (!units.length) return;
+  const base = units[0], uSel = rowField(tr, 'unit'), cur = uSel && uSel.value ? uSel.value : String(p.unit_id);
+  const curU = units.find(u => String(u.id) === cur) || base;
+  const packs = units.slice(1).map(u => '1 ' + u.name + ' = ' + u.factor + ' ' + base.name);
+  bchip(box, 'Base unit: ' + base.name + (packs.length ? ' · ' + packs.join(' · ') : '') + ' · Stock: ' + p.stock, 'grey');
+  if (p.mrp) bchip(box, units.map(u => 'MRP ₹' + (parseFloat(p.mrp) * u.factor).toFixed(2) + ' per ' + u.name).join(' · '), 'grey');
+  const q = rowField(tr, 'qty');
+  if (q) { q.placeholder = 'Qty in ' + curU.name; const td = q.closest('td'); if (td) td.setAttribute('data-label', 'Qty (' + curU.name + ')'); }
+}
+// The salt (composition) of the medicine, in its own colour, so it is the first thing seen under the row
+function saltChip(box, comp) {
+  if (comp) bchip(box, '@pill Salt: ' + comp, 'salt');
+  else bchip(box, 'Salt not written for this medicine (add it in Products)', 'amber');
+}
+function drawBatches(tr, p) {
+  ensureUnits(tr, p, false);
+  const hr = batchRow(tr, true), box = hr.querySelector('.bh'); box.textContent = '';
+  const unit = p.unit_name || '', list = p.batches || [];
+  saltChip(box, p.composition);
+  drawUnits(tr, p, box);
+  if (!list.length) {
+    bchip(box, +p.stock_qty > 0 && !p.expired_qty ? 'This stock has no batch record' : 'No sellable batch in stock', +p.available_qty <= 0 ? 'red' : 'amber');
+  } else {
+    bchip(box, 'Sell first: ' + batchTxt(list[0], unit), expCls(list[0]));
+    list.slice(1, 3).forEach(b => bchip(box, 'Next: ' + batchTxt(b, unit), 'grey'));
+    const qEl = rowField(tr, 'qty'), uSel = rowField(tr, 'unit');
+    const f = uSel && uSel.value && p.factors[uSel.value] ? p.factors[uSel.value] : 1;
+    let need = Math.round((parseFloat(qEl && qEl.value) || 0) * f);
+    if (need > 0) {
+      const parts = [];
+      for (const b of list) { if (need <= 0) break; const t = Math.min(b.qty, need); parts.push(t + ' ' + unit + ' from ' + b.no + (b.where ? ' (' + b.where + ')' : '')); need -= t; }
+      if (need > 0) bchip(box, 'Only ' + (parts.length ? 'part of this quantity' : 'no stock') + ' is available in valid batches. Short by ' + need + ' ' + unit + '.', 'red');
+      else if (parts.length > 1) bchip(box, 'This quantity is taken from ' + parts.length + ' batches: ' + parts.join(' + '), 'amber');
+    }
+  }
+  if (p.expired_qty > 0) bchip(box, p.expired_batches + ' expired batch' + (p.expired_batches > 1 ? 'es' : '') + ' (' + p.expired_qty + ' ' + unit + ') will not be sold. Take them off the shelf.', 'red');
+  drawAlts(tr, p, box);
+  hr.style.display = '';
+}
+// ---- Out of stock (or short): the other medicines with the same salt that can be sold now; one click uses it ----
+function drawAlts(tr, p, box) {
+  const uSel = rowField(tr, 'unit'), qEl = rowField(tr, 'qty'), unit = p.unit_name || '';
+  const f = uSel && uSel.value && p.factors[uSel.value] ? p.factors[uSel.value] : 1;
+  const need = Math.round((parseFloat(qEl && qEl.value) || 0) * f), avail = +p.available_qty || 0;
+  const out = avail <= 0, short = !out && need > avail;
+  tr.classList.toggle('row-oos', out || short);                   // the row (and the hint line under it) turn red: it cannot be saved like this
+  const alts = p.alts || [];
+  if (!out && !short) {                                           // enough stock: the same-salt list is there on request (a customer may want a cheaper brand)
+    if (!alts.length) return;
+    const t = document.createElement('button'); t.type = 'button'; t.className = 'btn ghost sm';
+    t.textContent = '↔ Same salt in stock (' + alts.length + ')'; t.title = 'Show other medicines with the same salt, cheapest first';
+    t.onclick = () => { t.remove(); listAlts(tr, alts, box, false, 'Same salt in stock (cheapest first). One tap adds it as a new row:', p.composition); };
+    box.appendChild(t);
+    return;
+  }
+  if (!alts.length) { bchip(box, out ? 'Out of stock, and no other medicine with the same salt is available.' : 'Only ' + avail + ' ' + unit + ' available, and no other medicine with the same salt is available.', 'red'); return; }
+  listAlts(tr, alts, box, out, out ? 'Out of stock: a bill cannot be saved with it. Same salt in stock (cheapest first):' : 'Only ' + avail + ' ' + unit + ' available. The same salt can cover the rest:', p.composition);
+}
+function listAlts(tr, alts, box, out, heading, comp) {
+  bchip(box, heading, out ? 'red' : 'amber');                      // the salt is already shown in its own chip at the top of the hint line
+  alts.forEach(a => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost sm';
+    b.textContent = a.name + ' · ' + a.stock + (a.mrp ? ' · MRP ₹' + (+a.mrp).toFixed(2) + (a.unit_name ? ' per ' + a.unit_name : '') : '') + (a.schedule && a.schedule !== 'NONE' ? ' · Sch ' + a.schedule : '');
+    b.title = out ? 'Use this medicine in place of the one in this row' : 'Add this medicine as a new row';
+    b.onclick = () => useAlt(tr, a, out);
+    box.appendChild(b);
+  });
+}
+async function useAlt(tr, a, replace) {
+  const info = await getInfo(a.id);
+  if (!info) { appAlert('Could not load this medicine. Please try again.'); return; }
+  if (!replace) { addProduct(info, true); return; }
+  rowField(tr, 'product').value = String(a.id);
+  ensureUnits(tr, info, true);                                  // the other medicine starts with its own base unit
+  const rate = rowField(tr, 'rate'); if (rate) { rate.value = ''; rate.dataset.auto = '1'; }
+  applyRate(tr, info); showBatches(tr);
+  const q = rowField(tr, 'qty'); if (q) { q.focus(); q.select(); }
+}
+async function showBatches(tr) {
+  if (!NEW_BILL) return;
+  const sel = rowField(tr, 'product'); if (!sel) return;
+  if (!sel.value) { tr.classList.remove('row-oos'); const hr = batchRow(tr, false); if (hr) hr.style.display = 'none'; const us = rowField(tr, 'unit'), pb = us && us.closest('td') && us.closest('td').querySelector('.upills'); if (pb) pb.remove(); return; }
+  const pid = sel.value, p = await getInfo(pid);
+  if (p && rowField(tr, 'product').value === pid) drawBatches(tr, p);
+}
+let batchTimer;
+rowsBody.addEventListener('input', e => {
+  if (!(e.target.name || '').endsWith('-qty')) return;
+  const tr = e.target.closest('tr'); clearTimeout(batchTimer); batchTimer = setTimeout(() => showBatches(tr), 200);
+});
+rowsBody.querySelectorAll('tr').forEach(tr => { if (rowField(tr, 'product') && rowField(tr, 'product').value) showBatches(tr); });
+// The red line above the search box: how many rows are out of stock or short (they turn red; the bill cannot be saved with them)
+function updateStockWarn() {
+  const bar = document.getElementById('oos-bar'); if (!bar) return;
+  const n = [...rowsBody.querySelectorAll('tr.row-oos')].filter(tr => !isGone(tr)).length;
+  bar.style.display = n ? 'flex' : 'none';
+  if (n) { bar.textContent = ''; const sp = document.createElement('span'); setLabel(sp, '@alert ' + n + (n === 1 ? ' row is' : ' rows are') + ' out of stock or short (shown in red). Choose another medicine or remove the row before saving.'); bar.appendChild(sp); }
+}
+new MutationObserver(() => { clearTimeout(window.__oosT); window.__oosT = setTimeout(updateStockWarn, 50); })
+  .observe(rowsBody, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
+const isGone = tr => { const d = tr.querySelector('[name$="-DELETE"]'); return !!(d && d.checked); };      // a saved row marked with a cross
+function addProduct(p, jump) {
+  const toQty = tr => { if (!jump) return; const q = rowField(tr, 'qty'); if (q) { q.focus(); q.select(); } };
+  for (const tr of rowsBody.querySelectorAll('tr')) {          // if the row already exists, qty +1
+    const sel = rowField(tr, 'product');
+    if (sel && !isGone(tr) && sel.value === String(p.id)) {
+      const q = rowField(tr, 'qty'); q.value = (parseInt(q.value || '0', 10) + 1); showBatches(tr); toQty(tr); return;
+    }
+  }
+  let target = null;                                           // find an empty row
+  for (const tr of rowsBody.querySelectorAll('tr')) {
+    const sel = rowField(tr, 'product');
+    if (sel && !sel.value && !isGone(tr)) { target = tr; break; }
+  }
+  if (!target) {
+    document.getElementById('add').click();
+    const trs = rowsBody.querySelectorAll('tr'); target = trs[trs.length - 1];
+  }
+  rowField(target, 'product').value = String(p.id);
+  rowField(target, 'qty').value = 1;
+  ensureUnits(target, p, true);
+  applyRate(target, p);
+  showBatches(target);
+  toQty(target);
+}
+const isOut = p => +p.available_qty <= 0;
+function clearSearch() { scan.value = ''; resBox.textContent = ''; }
+// A medicine that cannot be sold is not put into the bill: the person sees what can be sold instead (same salt, cheapest first).
+let oosQuery = null;
+async function showOut(p) {
+  oosQuery = scan.value.trim();                                    // the automatic search of the same text must not wipe this panel
+  resBox.textContent = '';
+  const panel = document.createElement('div'); panel.className = 'oos-panel'; panel.setAttribute('role', 'alert');
+  const h = document.createElement('div'); h.className = 'oos-h'; setLabel(h, '@alert ' + p.name + ' is out of stock'); panel.appendChild(h);
+  const sub = document.createElement('div'); sub.className = 'oos-s'; sub.textContent = 'Looking for the same salt in stock...'; panel.appendChild(sub);
+  resBox.appendChild(panel);
+  const info = await getInfo(p.id), alts = (info && info.alts) || [];
+  if (!panel.isConnected) return;                                 // the search was changed meanwhile
+  const salt = p.composition ? ' Salt: ' + p.composition + '.' : '';
+  sub.textContent = !p.composition ? 'No salt is written for this medicine, so no substitute can be suggested. Add the salt in Products.'
+    : alts.length ? 'A bill cannot be saved with it.' + salt + ' In stock with the same salt (cheapest first), tap one to add it:'
+    : 'A bill cannot be saved with it, and no other medicine with the same salt is in stock.' + salt;
+  alts.forEach(a => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm';
+    b.textContent = a.name + ' · ' + a.stock + (a.mrp ? ' · MRP ₹' + (+a.mrp).toFixed(2) + (a.unit_name ? ' per ' + a.unit_name : '') : '') + (a.schedule && a.schedule !== 'NONE' ? ' · Sch ' + a.schedule : '');
+    b.onclick = async () => { const i = await getInfo(a.id); if (!i) { appAlert('Could not load this medicine. Please try again.'); return; } addProduct(i, true); clearSearch(); };
+    panel.appendChild(b);
+  });
+  const c = document.createElement('button'); c.type = 'button'; c.className = 'btn ghost sm'; c.textContent = 'Close'; c.onclick = () => { resBox.textContent = ''; scan.focus(); };
+  panel.appendChild(c);
+}
+function pick(p, jump) { if (isOut(p)) { showOut(p); return; } addProduct(p, jump); clearSearch(); }
+function showResults(list) {
+  resBox.textContent = '';
+  const ordered = list.filter(p => !isOut(p)).concat(list.filter(isOut));          // what can be sold first, the out-of-stock ones last
+  ordered.forEach(p => {
+    const out = isOut(p), b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn ghost sm' + (out ? ' oos' : '');
+    b.textContent = p.name + (p.mrp ? ' · MRP ₹' + (+p.mrp).toFixed(2) : '') + (out ? '' : ' · stock ' + p.stock) + (p.schedule !== 'NONE' ? ' · Sch ' + p.schedule : '');
+    if (out) { b.appendChild(document.createTextNode(' ')); const t = document.createElement('span'); t.className = 'oos-tag'; t.textContent = 'Out of stock'; b.appendChild(t); }
+    if (p.composition) { const sp = document.createElement('span'); sp.className = 'salt-txt'; sp.textContent = p.composition; b.appendChild(sp); b.style.textAlign = 'left'; }
+    b.onclick = () => pick(p, true);
+    resBox.appendChild(b);
+  });
+}
+async function lookup(q, enter) {
+  if (!q) { resBox.textContent = ''; return; }
+  if (!enter && q === oosQuery && resBox.querySelector('.oos-panel')) return;
+  const r = await fetch('/api/products/lookup/?q=' + encodeURIComponent(q), {credentials: 'same-origin'});
+  if (!r.ok) return;
+  const data = await r.json();
+  if (enter && (data.exact || data.results.length === 1)) {
+    // a barcode scan keeps the cursor in the scan box (scan the next item); a typed name jumps to the qty
+    const one = data.results.find(x => x.id === data.exact_id) || data.results.find(x => x.barcode === q) || data.results[0];
+    if (isOut(one)) { showOut(one); return; }                      // not added: the substitutes are shown instead
+    addProduct(one, !data.exact);
+    scan.value = ''; resBox.textContent = ''; return;
+  }
+  showResults(data.results);
+  scan.dataset.last = data.results.length ? 'found' : 'none';
+  if (enter && !data.results.length) resBox.textContent = /^\d{8,14}$/.test(q) ? 'No product has the barcode ' + q + '. Open Products, edit the medicine and type this number in its Barcode field.' : 'No product found.';
+}
+// ---- Keyboard: F2 = search box, F9 / Ctrl+Enter = save, Enter in the items table = next field (never submits by accident) ----
+document.addEventListener('keydown', e => {
+  if (e.key === 'F2' && scan) { e.preventDefault(); scan.focus(); scan.select(); }
+  else if (e.key === 'F9' || (e.key === 'Enter' && e.ctrlKey)) {
+    e.preventDefault(); const f = document.querySelector('form.card'); if (f && f.requestSubmit) f.requestSubmit(); else if (f) f.submit();
+  }
+});
+rowsBody.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.ctrlKey || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON') return;
+  e.preventDefault();
+  const tr = e.target.closest('tr'); if (!tr) return;
+  const fields = [...tr.querySelectorAll('input:not([type=hidden]):not([type=checkbox]),select')].filter(x => x.offsetParent !== null);
+  const i = fields.indexOf(e.target);
+  if (i >= 0 && i < fields.length - 1 && !(e.target.name || '').endsWith('-qty')) fields[i + 1].focus();
+  else if (scan) { scan.focus(); scan.select(); }
+});
+
+// ---- Hold bill: park what is typed and open it again later (nothing is saved as a bill, no stock is used) ----
+const holdBtn = document.getElementById('hold-btn');
+if (holdBtn) holdBtn.addEventListener('click', async () => {
+  const form = holdBtn.form, fields = [];
+  for (const el of form.elements) {
+    if (!el.name || el.disabled || el.name === 'csrfmiddlewaretoken' || el.name === 'held_id' || el.name === 'confirm_warnings') continue;
+    if (el.type === 'submit' || el.type === 'button' || el.type === 'file') continue;
+    if (el.type === 'checkbox') fields.push([el.name, el.checked ? '1' : '0']);
+    else if (el.type === 'radio') { if (el.checked) fields.push([el.name, el.value]); }
+    else fields.push([el.name, el.value]);
+  }
+  const token = (form.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
+  holdBtn.disabled = true;
+  try {
+    const r = await fetch('{% url "bill_hold" %}', {method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': token}, body: JSON.stringify({fields: fields})});
+    const d = await r.json().catch(() => null);
+    if (r.ok && d && d.ok) { window.location.href = '{% url "new" key="bills" %}'; return; }
+    appAlert((d && d.error) || 'Could not put the bill on hold. Please try again.');
+  } catch (e) { appAlert('Could not put the bill on hold. Please check your connection.'); }
+  holdBtn.disabled = false;
+});
+// ---- Resume: fill the form again from the held bill ----
+(function () {
+  const el = document.getElementById('held-resume'); if (!el) return;
+  let pairs = []; try { pairs = JSON.parse(el.textContent) || []; } catch (e) { return; }
+  const form = rowsBody.closest('form'), addBtn = document.getElementById('add');
+  const rowCount = () => [...rowsBody.querySelectorAll('tr')].filter(tr => rowField(tr, 'product')).length;
+  const want = Math.min(200, Math.max(0, ...pairs.filter(p => /-TOTAL_FORMS$/.test(p[0])).map(p => parseInt(p[1], 10) || 0)));
+  while (rowCount() < want && addBtn) addBtn.click();
+  const skip = /-(TOTAL_FORMS|INITIAL_FORMS|MIN_NUM_FORMS|MAX_NUM_FORMS)$/;
+  const fire = (f, t) => f.dispatchEvent(new Event(t, {bubbles: true}));
+  const later = [];
+  for (const [name, value] of pairs) {
+    if (skip.test(name)) continue;
+    const f = form.querySelector('[name="' + name.replace(/"/g, '\\"') + '"]'); if (!f) continue;
+    if (f.type === 'checkbox') { f.checked = value === '1'; if (/-is_igst$/.test(name)) f.dataset.manual = '1'; }      // a held bill keeps its own IGST ticks
+    else if (f.type === 'radio') { const r = form.querySelector('[name="' + name + '"][value="' + value + '"]'); if (r) r.checked = true; }
+    else f.value = value;
+    if (f.tagName === 'SELECT') later.push(f);
+  }
+  RESUMING = true;
+  try { later.forEach(f => fire(f, 'change')); } finally { RESUMING = false; }     // show / hide parts of the form, load the customer, batches and stock hints
+})();
+{% if not form.instance.pk %}if (scan && !document.getElementById('held-resume')) scan.focus();{% endif %}
+
+// ---- IGST follows the customer's state: another state than the shop => every row gets "Apply IGST" ticked ----
+// A row the cashier ticked / unticked by hand is never changed again. Saved bills and held bills keep what they had.
+let AUTO_IGST = false;
+function applyIgst() {
+  if (!NEW_BILL) return;
+  rowsBody.querySelectorAll('tr').forEach(tr => {
+    const b = rowField(tr, 'is_igst');
+    if (b && b.dataset.manual !== '1' && b.checked !== AUTO_IGST) { b.checked = AUTO_IGST; b.dispatchEvent(new Event('change', {bubbles: true})); }
+  });
+}
+function setAutoIgst(on) { AUTO_IGST = !!on; applyIgst(); }
+rowsBody.addEventListener('change', e => { if (e.isTrusted && /-is_igst$/.test(e.target.name || '')) e.target.dataset.manual = '1'; });
+new MutationObserver(() => { clearTimeout(window.__igstT); window.__igstT = setTimeout(applyIgst, 30); }).observe(rowsBody, {childList: true});
+// ---- Customer: type the phone number to pick the customer and see the credit due ----
+(function () {
+  const custSel = document.getElementById('id_customer'), nameBox = document.getElementById('id_customer_name');
+  if (!custSel || !nameBox) return;
+  const fld = document.createElement('div'); fld.className = 'fld';
+  const lab = document.createElement('label'); lab.htmlFor = 'cust-phone'; lab.textContent = 'Customer phone (quick find)';
+  const phone = document.createElement('input'); phone.id = 'cust-phone'; phone.type = 'tel'; phone.autocomplete = 'off';
+  phone.inputMode = 'numeric'; phone.placeholder = 'Type the phone number to find the customer';
+  const info = document.createElement('small'); info.id = 'cust-info';
+  fld.append(lab, phone, info); custSel.closest('.fld').after(fld);
+  // What this customer bought before: the usual medicines (one tap adds a row) and the last few bills
+  const hist = document.createElement('div'); hist.id = 'cust-history'; hist.style.cssText = 'grid-column:1/-1;display:none;margin:0 0 4px';
+  fld.after(hist);
+  let histFor = '';
+  function histBtn(text, title, fn) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost sm'; b.textContent = text; b.title = title; b.onclick = fn; return b;
+  }
+  async function addMedicine(pid) {
+    const info = await getInfo(pid);
+    if (!info) { appAlert('Could not load this medicine. Please try again.'); return; }
+    addProduct(info, true);
+  }
+  async function loadHistory(id) {
+    histFor = String(id); hist.textContent = ''; hist.style.display = 'none';
+    let d = null;
+    try { const r = await fetch('/api/customer_history/?id=' + encodeURIComponent(id), {credentials: 'same-origin'}); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+    if (!d || !d.found || histFor !== String(id) || (!d.usual.length && !d.bills.length)) return;
+    const head = document.createElement('div'); head.style.cssText = 'font-size:12px;color:var(--mute);margin:2px 0 4px'; head.textContent = 'Usually buys (tap to add to this bill):';
+    const chips = document.createElement('div'); chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+    d.usual.forEach(u => chips.appendChild(histBtn('+ ' + u.name, 'Bought ' + u.times + ' time' + (u.times > 1 ? 's' : '') + ', last on ' + u.last, () => addMedicine(u.pid))));
+    const more = document.createElement('details'); more.style.marginTop = '6px';
+    const sum = document.createElement('summary'); sum.style.cssText = 'cursor:pointer;font-size:13px;font-weight:600'; sum.textContent = 'Last ' + d.bills.length + ' bill' + (d.bills.length > 1 ? 's' : '');
+    more.appendChild(sum);
+    d.bills.forEach(b => {
+      const row = document.createElement('div'); row.style.cssText = 'border-top:1px solid var(--line);padding:6px 0;font-size:13px';
+      const t = document.createElement('div'); t.style.fontWeight = '600'; t.textContent = b.date + ' · ' + b.number + ' · ₹' + b.total; row.appendChild(t);
+      const list = document.createElement('div'); list.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:4px';
+      b.items.forEach(i => list.appendChild(histBtn('+ ' + i.name + ' × ' + i.qty + ' ' + i.unit, 'Add this medicine to the bill', () => addMedicine(i.pid))));
+      if (b.more) { const m = document.createElement('small'); m.style.color = 'var(--mute)'; m.textContent = '+ ' + b.more + ' more'; list.appendChild(m); }
+      row.appendChild(list); more.appendChild(row);
+    });
+    if (d.usual.length) hist.append(head, chips);
+    hist.appendChild(more); hist.style.display = '';
+  }
+  let autoName = '';
+  const say = (text, cls) => {
+    info.textContent = '';
+    if (!text) return;
+    const b = document.createElement('span'); b.className = 'badge ' + (cls || 'grey'); setLabel(b, text);
+    b.style.cssText = 'white-space:normal;font-weight:500;font-size:12px;padding:3px 10px;margin-top:4px;display:inline-block';
+    info.appendChild(b);
+  };
+  const money = v => '₹' + (+v).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  function more(text, cls) {
+    const b = document.createElement('span'); b.className = 'badge ' + (cls || 'grey'); setLabel(b, text);
+    b.style.cssText = 'white-space:normal;font-weight:500;font-size:12px;padding:3px 10px;margin:4px 0 0 6px;display:inline-block';
+    info.appendChild(b);
+  }
+  function show(c) {
+    if (c.over) say('Credit due ' + money(c.balance) + ' · over the limit of ' + money(c.limit), 'red');
+    else if (+c.balance > 0) say('Credit due ' + money(c.balance) + (+c.limit > 0 ? ' · limit ' + money(c.limit) : ''), 'amber');
+    else say('No credit due', 'green');
+    if (NEW_BILL && c.igst) more('Other-state customer (' + c.state + ') · IGST applied', 'blue');
+    else if (NEW_BILL && c.state && !c.shop_gstin) more('Add your shop GSTIN in Shop Profile so IGST can be set automatically', 'amber');
+  }
+  async function get(qs) {
+    try { const r = await fetch('/api/customer_lookup/?' + qs, {credentials: 'same-origin'}); return r.ok ? await r.json() : null; }
+    catch (e) { return null; }
+  }
+  function pick(c) {
+    custSel.value = String(c.id);
+    if (!nameBox.value.trim() || nameBox.value.trim() === 'Cash' || nameBox.value === autoName) { nameBox.value = c.name; autoName = c.name; }
+    show(c);
+    setAutoIgst(c.igst);
+    if (histFor !== String(c.id)) loadHistory(c.id);
+  }
+  let timer;
+  phone.addEventListener('input', () => {
+    clearTimeout(timer);
+    const digits = phone.value.replace(/\D/g, '');
+    if (digits.length < 10) { say(digits ? 'Type the full 10-digit number' : '', 'grey'); return; }
+    timer = setTimeout(async () => {
+      const c = await get('phone=' + encodeURIComponent(digits));
+      if (c && c.found) pick(c); else say('No customer with this number. Add the customer in Customers first (needed for credit bills).', 'amber');
+    }, 250);
+  });
+  custSel.addEventListener('change', async () => {
+    if (!custSel.value) { say(''); setAutoIgst(false); histFor = ''; hist.textContent = ''; hist.style.display = 'none'; return; }
+    const c = await get('id=' + encodeURIComponent(custSel.value));
+    if (c && c.found && custSel.value === String(c.id)) pick(c);
+  });
+  if (custSel.value) custSel.dispatchEvent(new Event('change'));
+})();
+let scanTimer;
+if (scan) {
+  scan.addEventListener('input', () => { clearTimeout(scanTimer); scanTimer = setTimeout(() => lookup(scan.value.trim(), false), 250); });
+  scan.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(scanTimer); lookup(scan.value.trim(), true); } });      // Enter cancels the pending as-you-type search, which would wipe this answer
+}
+{% include 'app/_camscan_bills.js' %}
+</script>{% endif %}{% if key == 'purchases' %}
+<script>
+// ---- Price hint: last price from this supplier, cheapest supplier, and how the typed price compares ----
+(function () {
+  const rowsBody = document.getElementById('rows'), supplierSel = document.getElementById('id_supplier');
+  if (!rowsBody || !supplierSel) return;
+// ---- Keep the table narrow: rack / row / location / composition (columns 8-11) are optional, so hide them by default ----
+  (function () {
+    const table = document.getElementById('items-table'), btn = document.getElementById('toggle-extra');
+    if (!table || !btn) return;
+    const st = document.createElement('style');
+    st.textContent = '#items-table.hide-extra th:nth-of-type(n+8):not(.delcell),#items-table.hide-extra td:nth-of-type(n+8):not(.delcell){display:none}@media(min-width:821px){#items-table input,#items-table select{min-width:60px}#items-table input[type=date]{min-width:118px}#items-table select[name$="-unit"]{min-width:122px}#items-table th{white-space:normal;line-height:1.2}#items-table tbody tr:not(.hintrow) td:first-of-type select{min-width:170px}#items-table th:first-child,#items-table tbody tr:not(.hintrow) td:first-of-type{position:sticky;left:0;z-index:1;background:var(--card)}#items-table th.delcell,#items-table td.delcell{position:sticky;right:0;z-index:1;background:var(--card);box-shadow:-6px 0 6px -6px rgba(0,0,0,.25)}}';
+    document.head.appendChild(st);
+    const setOpen = open => { table.classList.toggle('hide-extra', !open); btn.textContent = (open ? '▾ Hide' : '▸ More') + ' details (rack, row, location, composition)'; };
+    btn.addEventListener('click', () => setOpen(table.classList.contains('hide-extra')));
+    const filled = [...table.querySelectorAll('tbody tr:not(.hintrow) td:nth-of-type(n+8):not(.delcell)')]
+      .some(td => td.querySelector('.errorlist') || [...td.querySelectorAll('input,select,textarea')].some(i => i.value));
+    if (filled) setOpen(true);                        // never hide values that already exist or have errors
+  })();
+  const cache = {};
+  const field = (tr, n) => tr.querySelector('[name$="-' + n + '"]');
+  const fmt = v => '₹' + (v >= 10 ? v.toFixed(2) : v.toFixed(3));
+  function load(pid) {
+    if (!(pid in cache)) {
+      cache[pid] = fetch('/api/supplier_price_hint/?product=' + encodeURIComponent(pid), {credentials: 'same-origin'})
+        .then(r => r.ok ? r.json() : null).catch(() => null)
+        .then(d => { if (!d) delete cache[pid]; return d; });
+    }
+    return cache[pid];
+  }
+  // One tidy line of small chips under each row (wraps on small screens); hidden when there is nothing to show.
+  function hintBox(tr) {
+    const next = tr.nextElementSibling;
+    if (next && next.classList.contains('hintrow')) return next.querySelector('.ph');
+    const sel = field(tr, 'product'); if (!sel) return null;
+    const hr = document.createElement('tr'); hr.className = 'hintrow'; hr.style.display = 'none';
+    const td = document.createElement('td'); td.colSpan = tr.children.length; td.setAttribute('data-label', '');
+    const box = document.createElement('div'); box.className = 'ph';
+    box.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start';
+    td.appendChild(box); hr.appendChild(td); tr.after(hr);
+    return box;
+  }
+  function chip(el, text, cls, tip) {
+    const c = document.createElement('span'); c.className = 'badge ' + (cls || 'grey'); setLabel(c, text);
+    if (tip) c.title = tip;
+    c.style.cssText = 'white-space:normal;font-weight:500;font-size:12px;padding:3px 10px;line-height:1.35';
+    el.appendChild(c);
+  }
+  function show(el) { el.closest('tr').style.display = el.children.length ? '' : 'none'; }
+  const unitName = (tr, d) => { const u = field(tr, 'unit'); return u && u.value ? u.options[u.selectedIndex].text : d.base_name; };
+  // Prefill the selling price (MRP of 1 purchase unit) from the product's current MRP, unless the user typed one.
+  function syncSell(tr, d) {
+    const sellEl = field(tr, 'selling_price'); if (!sellEl || !d.mrp) return;
+    const uSel = field(tr, 'unit'), f = uSel && uSel.value ? d.factors[uSel.value] : 1; if (!f) return;
+    if (!sellEl.value || sellEl.dataset.auto === '1') { sellEl.value = (parseFloat(d.mrp) * f).toFixed(2); sellEl.dataset.auto = '1'; }
+  }
+  // Smart defaults, once per product pick: the unit used last time and where the product is kept (rack/row/...).
+  // Values the user typed or chose are never replaced; values filled here are replaced when the product changes.
+  const DEFAULT_FIELDS = ['rack', 'row', 'location', 'composition'];
+  function applyDefaults(tr, d, pid) {
+    if (tr.dataset.defaultsFor === pid) return;
+    tr.dataset.defaultsFor = pid;
+    const df = d.defaults || {}, uSel = field(tr, 'unit');
+    if (uSel && uSel.dataset.auto === '1') { uSel.value = ''; uSel.dataset.auto = '0'; }
+    if (uSel && !uSel.value && df.unit) { uSel.value = df.unit; if (uSel.value) uSel.dataset.auto = '1'; }
+    DEFAULT_FIELDS.forEach(n => {
+      const el = field(tr, n); if (!el) return;
+      if (el.dataset.auto === '1') { el.value = ''; el.dataset.auto = '0'; }
+      if (!el.value && df[n]) { el.value = df[n]; el.dataset.auto = '1'; }
+    });
+  }
+  function sellChip(el, tr, d) {
+    const sellEl = field(tr, 'selling_price'); if (!sellEl) return;
+    const sell = parseFloat(sellEl.value), name = unitName(tr, d);
+    if (!(sell > 0)) {
+      if (d.mrp) chip(el, 'Selling price unchanged: billing keeps using the current MRP', 'grey');
+      else chip(el, 'Enter the selling price (MRP) so billing fills the rate automatically', 'amber');
+      return;
+    }
+    const qty = parseFloat(field(tr, 'qty') && field(tr, 'qty').value), price = parseFloat(field(tr, 'purchase_price') && field(tr, 'purchase_price').value);
+    if (qty > 0 && price >= 0) {
+      const cost = price / qty, margin = (sell - cost) / sell * 100;
+      if (sell < cost) chip(el, '@alert Selling ' + fmt(sell) + '/' + name + ' is below the cost ' + fmt(cost), 'red', 'Selling price is lower than what you pay (both incl. GST)');
+      else chip(el, 'Selling ' + fmt(sell) + '/' + name + ' · margin ' + margin.toFixed(1) + '%', margin < 5 ? 'amber' : 'green', 'Profit ' + fmt(sell - cost) + ' per ' + name + ' (MRP vs purchase price, both incl. GST)');
+    } else chip(el, 'Selling ' + fmt(sell) + '/' + name, 'grey');
+  }
+  // The total price is filled from this supplier's last rate x qty (only while empty or still auto-filled) and marked
+  // so the user checks it against the bill; anything the user typed is never replaced.
+  function dropAutoPrice(tr) {
+    const pe = field(tr, 'purchase_price');
+    if (pe && pe.dataset.auto === '1') { pe.value = ''; pe.dataset.auto = '0'; pe.classList.remove('autofill'); }
+  }
+  function autoPrice(tr, mine, d) {
+    const pe = field(tr, 'purchase_price'), qe = field(tr, 'qty'), us = field(tr, 'unit');
+    if (!pe || !(pe.value === '' || pe.dataset.auto === '1')) return false;
+    const qty = parseFloat(qe && qe.value), factor = us && us.value ? d.factors[us.value] : 1, rate = mine ? parseFloat(mine.rate) : 0;
+    if (!(qty > 0) || !factor || !(rate > 0)) { dropAutoPrice(tr); return false; }
+    pe.value = (rate * qty * factor).toFixed(2); pe.dataset.auto = '1'; pe.classList.add('autofill');
+    return true;
+  }
+  async function refresh(tr) {
+    const sel = field(tr, 'product'), el = hintBox(tr); if (!sel || !el) return;
+    const pid = sel.value;
+    el.textContent = '';
+    if (!pid) { dropAutoPrice(tr); show(el); return; }
+    const d = await load(pid);
+    if (field(tr, 'product').value !== pid) return;          // the row changed while loading
+    el.textContent = '';
+    if (!d || !d.found) { dropAutoPrice(tr); show(el); return; }
+    applyDefaults(tr, d, pid);
+    syncSell(tr, d);
+    const packTip = s => s.pack_txt ? s.pack_txt + ' per ' + d.pack_name : '';
+    const mine = d.suppliers.find(s => String(s.id) === supplierSel.value);
+    const best = d.suppliers.find(s => s.best);
+    const filled = autoPrice(tr, mine, d);
+    if (!d.suppliers.length) { chip(el, 'No earlier purchase price for this product'); sellChip(el, tr, d); show(el); return; }
+    const lead = document.createElement('small'); lead.style.color = 'var(--mute)'; lead.textContent = 'Price per ' + d.base_name + ':';
+    el.appendChild(lead);
+    if (mine) chip(el, 'Last ' + mine.rate_txt + ' · ' + mine.date, 'grey', 'Last price from this supplier' + (packTip(mine) ? ' · ' + packTip(mine) : ''));
+    else chip(el, supplierSel.value ? 'New supplier for this product' : 'Select a supplier', 'grey');
+    if (filled) chip(el, '@pencil Price filled from the last purchase. Check it against the bill', 'amber', 'Last rate from this supplier x qty. Type the bill price if it is different');
+    if (best && (!mine || best.id !== mine.id)) chip(el, 'Cheapest ' + best.rate_txt + ' · ' + best.name, 'blue', packTip(best));
+    else if (best && mine && best.id === mine.id) chip(el, '@check Cheapest supplier', 'green');
+    const qtyEl = field(tr, 'qty'), priceEl = field(tr, 'purchase_price'), uSel = field(tr, 'unit');
+    const qty = parseFloat(qtyEl && qtyEl.value), price = parseFloat(priceEl && priceEl.value);
+    const factor = uSel && uSel.value ? d.factors[uSel.value] : 1;
+    const ref = best || mine;
+    if (qty > 0 && price >= 0 && factor && ref) {
+      const rate = price / (qty * factor), refRate = parseFloat(ref.rate);
+      if (refRate > 0) {
+        const diff = (rate - refRate) / refRate * 100, label = best ? 'the cheapest' : 'the last price';
+        const tip = d.pack_factor ? fmt(rate * d.pack_factor) + ' per ' + d.pack_name : '';
+        if (diff > 0.5) chip(el, 'This entry ' + fmt(rate) + ' · ▲ ' + diff.toFixed(1) + '%', 'red', 'Above ' + label + (tip ? ' · ' + tip : ''));
+        else if (diff < -0.5) chip(el, 'This entry ' + fmt(rate) + ' · ▼ ' + Math.abs(diff).toFixed(1) + '%', 'green', 'Below ' + label + (tip ? ' · ' + tip : ''));
+        else chip(el, 'This entry ' + fmt(rate) + ' · in line', 'grey', 'In line with ' + label + (tip ? ' · ' + tip : ''));
+      }
+    }
+    sellChip(el, tr, d);
+    show(el);
+  }
+  let timer;
+  const later = tr => { clearTimeout(timer); timer = setTimeout(() => refresh(tr), 250); };
+  rowsBody.addEventListener('change', e => {
+    if ((e.target.name || '').endsWith('-unit')) e.target.dataset.auto = '0';             // the user chose it
+    const tr = e.target.closest('tr'); if (tr && !tr.classList.contains('hintrow')) refresh(tr);
+  });
+  rowsBody.addEventListener('input', e => {
+    const nm = e.target.name || '';
+    if (nm.endsWith('-selling_price') || DEFAULT_FIELDS.some(n => nm.endsWith('-' + n))) e.target.dataset.auto = '0';   // the user typed it
+    if (nm.endsWith('-purchase_price')) { e.target.dataset.auto = '0'; e.target.classList.remove('autofill'); }
+    const tr = e.target.closest('tr'); if (tr && !tr.classList.contains('hintrow')) later(tr);
+  });
+  const dataRows = () => [...rowsBody.querySelectorAll('tr:not(.hintrow)')].filter(tr => { const d = tr.querySelector('[name$="-DELETE"]'); return !(d && d.checked); });
+  // ---- Repeat order: copy product / qty / unit of the supplier's latest invoice (prices stay empty on purpose) ----
+  const copyBtn = document.getElementById('copy-last'), copyMsg = document.getElementById('copy-msg');
+  if (copyBtn) copyBtn.addEventListener('click', async () => {
+    const say = t => { copyMsg.textContent = t; };
+    if (!supplierSel.value) { say('Select a supplier first.'); return; }
+    let data = null;
+    try {
+      const r = await fetch('/api/last_purchase/?supplier=' + encodeURIComponent(supplierSel.value), {credentials: 'same-origin'});
+      data = r.ok ? await r.json() : null;
+    } catch (e) { data = null; }
+    if (!data) { say('Could not load the last invoice. Please try again.'); return; }
+    if (!data.found) { say('No earlier invoice found for this supplier.'); return; }
+    const have = new Set([...dataRows()].map(tr => (field(tr, 'product') || {}).value).filter(Boolean));
+    const firstSel = rowsBody.querySelector('select[name$="-product"]');
+    const known = window.LazySelect ? await window.LazySelect.ids(firstSel) : new Set([...firstSel.options].map(o => o.value));
+    let added = 0;
+    for (const it of data.items) {
+      if (have.has(it.product) || !known.has(it.product)) continue;
+      let tr = [...dataRows()].find(t => { const s = field(t, 'product'); return s && !s.value; });
+      if (!tr) { document.getElementById('add').click(); const all = dataRows(); tr = all[all.length - 1]; }
+      const sel = field(tr, 'product'); sel.value = it.product;
+      if (sel.value !== it.product) continue;
+      field(tr, 'qty').value = it.qty;
+      const u = field(tr, 'unit'); if (u && it.unit) { u.value = it.unit; u.dataset.auto = '0'; }
+      have.add(it.product); added++;
+      refresh(tr);
+    }
+    say(added ? 'Copied ' + added + ' item(s) from invoice ' + data.invoice + ' (' + data.date + '). Now enter the new prices and EXP dates.'
+              : 'Those items are already in the table.');
+  });
+  // ---- Pick a product into a row (an already listed product just gets the cursor in its qty box) ----
+  function useProduct(id, label) {
+    id = String(id);
+    const tpl = document.getElementById('tpl');
+    const sels = [...rowsBody.querySelectorAll('select[name$="-product"]')].concat(tpl ? [...tpl.content.querySelectorAll('select[name$="-product"]')] : []);
+    sels.forEach(s => { if (![...s.options].some(o => o.value === id)) s.add(new Option(label, id)); });
+    const have = [...dataRows()].find(t => { const s = field(t, 'product'); return s && s.value === id; });
+    if (have) { const q = field(have, 'qty'); if (q) { q.focus(); q.select(); } return; }
+    let tr = [...dataRows()].find(t => { const s = field(t, 'product'); return s && !s.value; });
+    if (!tr) { document.getElementById('add').click(); const all = dataRows(); tr = all[all.length - 1]; }
+    const sel = field(tr, 'product'); sel.value = id;
+    sel.dispatchEvent(new Event('change', {bubbles: true}));
+    const q = field(tr, 'qty'); if (q) q.focus();
+  }
+  let openNewProduct = null;          // set below when the "New product" window is available
+  // ---- New product without leaving the page: small window -> /api/product_quick_add/ -> the product is selected in a row ----
+  const npDlg = document.getElementById('np-dialog'), npBtn = document.getElementById('new-product');
+  if (npDlg && npBtn && typeof npDlg.showModal === 'function') {
+    const $ = id => document.getElementById(id);
+    const el = {};
+    ['name', 'composition', 'category', 'brand', 'gst', 'unit', 'pack-unit', 'pack-factor', 'schedule', 'barcode'].forEach(k => { el[k] = $('np-' + k); });
+    const err = $('np-err'), note = $('np-note'), existingBox = $('np-existing'), saveBtn = $('np-save'), touched = new Set();
+    Object.keys(el).forEach(k => { const mark = () => touched.add(k); el[k].addEventListener('input', mark); el[k].addEventListener('change', mark); });
+    const showErr = (text, existing) => {
+      err.textContent = text; err.style.display = '';
+      existingBox.textContent = '';
+      if (existing) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost';
+        b.textContent = 'Use "' + existing.label + '"';
+        b.onclick = () => { npDlg.close(); useProduct(existing.id, existing.label); };
+        existingBox.appendChild(b);
+      }
+    };
+    // Category / brand / GST / unit / pack are suggested from a similar product (same first word), else the last product
+    async function suggest() {
+      let d = null;
+      try {
+        const r = await fetch('/api/product_suggest/?name=' + encodeURIComponent(el.name.value.trim()), {credentials: 'same-origin'});
+        d = r.ok ? await r.json() : null;
+      } catch (e) { d = null; }
+      if (!d || !d.found) { note.textContent = ''; return; }
+      const set = (k, v) => { if (!touched.has(k) && v !== undefined && v !== null) el[k].value = v; };
+      set('category', d.category); set('brand', d.brand); set('gst', d.gst); set('unit', d.unit);
+      set('pack-unit', d.pack_unit); set('pack-factor', d.pack_factor);   // the drug schedule is never copied: choose it yourself
+      note.textContent = (d.similar ? 'Category, brand, GST and units are copied from "' : 'Copied from the last product "') + d.from + '". Change anything that is different.';
+    }
+    async function save() {
+      err.style.display = 'none'; existingBox.textContent = '';
+      const fd = new FormData();
+      fd.append('name', el.name.value); fd.append('composition', el.composition.value); fd.append('category', el.category.value);
+      fd.append('brand', el.brand.value); fd.append('gst_rate', el.gst.value); fd.append('unit', el.unit.value);
+      fd.append('pack_unit', el['pack-unit'].value); fd.append('pack_factor', el['pack-factor'].value);
+      fd.append('schedule', el.schedule.value); fd.append('barcode', el.barcode.value);
+      const csrf = document.querySelector('input[name=csrfmiddlewaretoken]');
+      fd.append('csrfmiddlewaretoken', csrf ? csrf.value : '');
+      saveBtn.disabled = true;
+      let d = null;
+      try {
+        const r = await fetch('/api/product_quick_add/', {method: 'POST', body: fd, credentials: 'same-origin'});
+        d = await r.json();
+      } catch (e) { d = {ok: false, error: 'Could not save the product. Please check your connection and try again.'}; }
+      saveBtn.disabled = false;
+      if (!d || !d.ok) { showErr((d && d.error) || 'Could not save the product.', d && d.existing); return; }
+      npDlg.close(); useProduct(d.id, d.label);
+    }
+    openNewProduct = (name, code) => {
+      touched.clear(); err.style.display = 'none'; existingBox.textContent = '';
+      Object.keys(el).forEach(k => { el[k].value = ''; });
+      el.schedule.value = 'NONE'; note.textContent = '';
+      el.name.value = name || ''; el.barcode.value = code || '';
+      const codeNote = code ? 'The barcode ' + code + ' is filled in. Type the medicine name; the next scan of this barcode will find it.' : '';
+      note.textContent = codeNote;
+      npDlg.showModal(); (name ? el.gst : el.name).focus();
+      suggest().then(() => { if (codeNote) note.textContent = codeNote + (note.textContent ? ' ' + note.textContent : ''); });
+    };
+    npBtn.addEventListener('click', () => openNewProduct(''));
+    el.name.addEventListener('change', () => { if (el.name.value.trim().length >= 3) suggest(); });
+    saveBtn.addEventListener('click', save);
+    $('np-cancel').addEventListener('click', () => npDlg.close());
+    $('np-close').addEventListener('click', () => npDlg.close());
+    npDlg.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); save(); } });
+  } else if (npBtn) npBtn.style.display = 'none';          // very old browser without <dialog>: use the Products page
+  // ---- Type-to-find: existing product -> added to the invoice; unknown name -> created in the small window ----
+  const pq = document.getElementById('pq'), pqRes = document.getElementById('pq-res');
+  if (pq && pqRes) {
+    let pqTimer;
+    const pqBtn = (text, fn, primary, salt) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm' + (primary ? '' : ' ghost');
+      b.textContent = text;
+      if (salt) { const sp = document.createElement('span'); sp.className = 'salt-txt'; sp.textContent = salt; b.appendChild(sp); b.style.textAlign = 'left'; }
+      b.onclick = fn; pqRes.appendChild(b);
+    };
+    const pqPick = p => { pq.value = ''; pqRes.textContent = ''; useProduct(p.id, p.label); };
+    const isCode = t => /^\d{8,14}$/.test(t);       // a scanned barcode is never a product name
+    const pqCreate = name => { pq.value = ''; pqRes.textContent = ''; if (isCode(name)) openNewProduct('', name); else openNewProduct(name); };
+    async function pqFind(enter) {
+      const q = pq.value.replace(/\s+/g, ' ').trim();
+      pqRes.textContent = '';
+      if (q.length < 2) return;
+      let d = null;
+      try { const r = await fetch('/api/product_find/?q=' + encodeURIComponent(q), {credentials: 'same-origin'}); d = r.ok ? await r.json() : null; }
+      catch (e) { d = null; }
+      if (!d || q !== pq.value.replace(/\s+/g, ' ').trim()) return;          // failed, or the user kept typing
+      const list = d.results || [], exact = list.find(x => x.exact);
+      if (enter && (exact || list.length === 1)) { pqPick(exact || list[0]); return; }
+      if (enter && !list.length && openNewProduct) { pqCreate(q); return; }
+      list.forEach(p => pqBtn(p.label, () => pqPick(p), false, p.composition));
+      if (openNewProduct && !exact) pqBtn(isCode(q) ? '+ New product with barcode ' + q : '+ Create "' + q + '" as a new product', () => pqCreate(q), true);
+      if (!list.length && !openNewProduct) { const m = document.createElement('small'); m.textContent = 'No product found. Ask the owner to add it in Products.'; pqRes.appendChild(m); }
+    }
+    pq.addEventListener('input', () => { clearTimeout(pqTimer); pqTimer = setTimeout(() => pqFind(false), 250); });
+    pq.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(pqTimer); pqFind(true); } });
+  }
+  // Safety net: prices that were filled automatically and never touched must be confirmed once before saving.
+  const theForm = rowsBody.closest('form');
+  if (theForm) theForm.addEventListener('submit', e => {
+    const auto = [...dataRows()].filter(t => { const pe = field(t, 'purchase_price'); return pe && pe.dataset.auto === '1' && pe.value !== ''; });
+    if (!auto.length) return;
+    e.preventDefault();
+    const submitter = e.submitter;
+    appConfirm(auto.length + ' price(s) were filled automatically from the last purchase and not changed.\nAre they the same as on the supplier bill?',
+               {title: 'Check the prices', yes: 'Yes, they are the same', no: 'No, let me check'}).then(ok => {
+      if (!ok) { const pe = field(auto[0], 'purchase_price'); pe.focus(); pe.select(); return; }
+      auto.forEach(t => { field(t, 'purchase_price').dataset.auto = '0'; });
+      if (theForm.requestSubmit) theForm.requestSubmit(submitter || undefined); else theForm.submit();
+    });
+  });
+  supplierSel.addEventListener('change', () => dataRows().forEach(refresh));
+  dataRows().forEach(refresh);
+})();
+{% include 'app/_camscan_purchases.js' %}
+</script>{% endif %}{% if key == 'expenses' %}{{ emp_salary|json_script:"emp-salary" }}
+<script>
+// An employee is chosen only for a Salary entry; picking one fills the amount with the monthly salary.
+(function () {
+  const typeSel = document.getElementById('id_name'), empSel = document.getElementById('id_employee'),
+        amount = document.getElementById('id_amount');
+  if (!typeSel || !empSel) return;
+  let salaries = {};
+  try { salaries = JSON.parse(document.getElementById('emp-salary').textContent || '{}'); } catch (e) { salaries = {}; }
+  const box = empSel.closest('.fld');
+  const toggle = () => { const sal = typeSel.value === 'SALARY'; box.style.display = sal ? '' : 'none'; if (!sal) empSel.value = ''; };
+  typeSel.addEventListener('change', toggle); toggle();
+  empSel.addEventListener('change', () => {
+    const s = salaries[empSel.value];
+    if (s && amount && (!amount.value || amount.dataset.auto === '1')) { amount.value = s; amount.dataset.auto = '1'; }
+  });
+  if (amount) amount.addEventListener('input', () => { amount.dataset.auto = '0'; });
+})();
+</script>{% endif %}{% if fs %}
+<script>
+const total = document.getElementById('id_{{ fs.prefix }}-TOTAL_FORMS');
+document.getElementById('add').onclick = () => {
+  const n = +total.value;
+  document.getElementById('rows').insertAdjacentHTML('beforeend',
+    document.getElementById('tpl').innerHTML.replace(/__prefix__/g, n));
+  total.value = n + 1;
+};
+// the cross on a row: a new row is simply removed (the last one is cleared instead, so the form never has no row); a saved row is
+// marked for deletion (it is removed when the form is saved) and the same button then brings it back.
+document.getElementById('rows').addEventListener('click', e => {
+  const b = e.target.closest('.rowdel'); if (!b) return;
+  const tr = b.closest('tr'), del = tr.querySelector('[name$="-DELETE"]'), idf = tr.querySelector('[name$="-id"]');
+  const fire = (el, t) => el.dispatchEvent(new Event(t, {bubbles: true}));
+  if (idf && idf.value) {
+    del.checked = !del.checked;
+    tr.classList.toggle('row-deleted', del.checked);
+    setLabel(b, del.checked ? '@undo' : '@x'); b.title = b.ariaLabel = del.checked ? 'Bring this row back' : 'Remove this row';
+    const hx = tr.nextElementSibling; if (hx && hx.classList.contains('hintrow')) hx.style.display = del.checked ? 'none' : '';
+    fire(del, 'change'); return;
+  }
+  const rows = [...document.querySelectorAll('#rows tr:not(.hintrow)')];
+  if (rows.length > 1) {
+    const hr = tr.nextElementSibling; if (hr && hr.classList.contains('hintrow')) hr.remove();
+    tr.remove();
+  } else {
+    tr.querySelectorAll('input,select,textarea').forEach(el => {
+      if (el.type === 'hidden') return;
+      if (el.type === 'checkbox') el.checked = false; else el.value = '';
+      fire(el, 'input'); fire(el, 'change');
+    });
+  }
+  const sc = document.getElementById('scan') || document.getElementById('pq'); if (sc) sc.focus();
+});
+// a saved row that was already marked (the page came back with an error) still shows as removed
+document.querySelectorAll('#rows tr').forEach(tr => {
+  const d = tr.querySelector('[name$="-DELETE"]'), b = tr.querySelector('.rowdel');
+  if (d && d.checked && b) { tr.classList.add('row-deleted'); b.textContent = '↶'; b.title = 'Bring this row back'; }
+});
+</script>{% endif %}
+<script>
+// Ctrl+S (Cmd+S) saves the form
+document.addEventListener('keydown', function (e) {
+  if (!(e.ctrlKey || e.metaKey) || (e.key !== 's' && e.key !== 'S')) return;
+  var f = document.querySelector('form.card[method="post"]');
+  if (!f || document.querySelector('dialog[open]')) return;
+  e.preventDefault();
+  if (f.requestSubmit) f.requestSubmit(); else f.submit();
+});
+</script>{% endblock %}

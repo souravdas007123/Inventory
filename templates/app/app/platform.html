@@ -1,0 +1,51 @@
+{% extends "app/platform_base.html" %}
+{% block title %}Shops{% endblock %}
+{% block nav_shops %} on{% endblock %}
+{% block content %}
+<h1>Shops</h1>
+<p class="sub">Every shop on Socialfly Medicine billing software, with its plan, usage and backup. Usage numbers refresh every 5 minutes.</p>
+<section class="kpis">
+<div class="grp"><h2>Shops</h2><dl>
+<div><dt>All shops</dt><dd>{{ total_shops }}</dd></div>
+<div><dt>New in 7 days</dt><dd>{{ new_week }}</dd></div>
+<div><dt>Free trial</dt><dd>{{ counts.trial }}</dd></div>
+<div><dt>Paid</dt><dd>{{ counts.active }}</dd></div>
+<div><dt>Locked</dt><dd>{{ counts.locked }}</dd></div>
+<div><dt>Paused</dt><dd>{{ counts.paused }}</dd></div></dl></div>
+<div class="grp"><h2>Growth</h2><dl>
+<div><dt>New in 30 days</dt><dd>{{ growth.new_month }}</dd></div>
+<div><dt>Trials ending in 7 days</dt><dd>{{ growth.ending_soon }}</dd></div>
+<div><dt>Shops that have paid</dt><dd>{{ growth.paid_share }}%</dd></div>
+<div><dt>No sign-in for 14 days</dt><dd>{{ growth.quiet }}</dd></div></dl></div>
+<div class="grp money"><h2>Money</h2><dl>
+<div><dt>Monthly income (estimate)</dt><dd>Rs {{ mrr }}</dd></div>
+<div><dt>Received this month</dt><dd>Rs {{ revenue_month|floatformat:0 }}</dd></div>
+<div><dt>Received in total</dt><dd>Rs {{ revenue_total|floatformat:0 }}</dd></div></dl></div>
+</section>
+{% if open_tickets %}<div class="warnbar"><b>{{ open_tickets }} support ticket{{ open_tickets|pluralize }} waiting for your reply.</b> <a href="{% url 'platform_support' %}">Open Support</a></div>{% endif %}
+{% if payments_waiting %}<div class="warnbar"><b>{{ payments_waiting }} UPI payment{{ payments_waiting|pluralize }} waiting for your approval.</b> <a href="{% url 'platform_payments' %}">Open Payments</a></div>{% endif %}
+{% if no_backup %}<div class="warnbar"><b>{{ no_backup }} shop{{ no_backup|pluralize }} without a backup in the last 2 days.</b> Check that the nightly job (<code>shops_daily</code>) is running.</div>{% endif %}
+{% if server_warn %}<div class="warnbar"><b>Server needs attention:</b> {{ server_warn.0.text }}{% if server_warn|length > 1 %} (and {{ server_warn|length|add:"-1" }} more){% endif %} <a href="{% url 'platform_server' %}">Open Server health</a></div>{% endif %}
+<div class="bar">
+<nav class="chips" aria-label="Filter by status">
+<a href="?{% if q %}q={{ q|urlencode }}{% endif %}"{% if not want %} class="on"{% endif %}>All<b>{{ total_shops }}</b></a>
+{% for k, v in states.items %}<a href="?state={{ k }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"{% if k == want %} class="on"{% endif %}>{{ v }}</a>{% endfor %}
+</nav>
+<form class="search" method="get">{% if want %}<input type="hidden" name="state" value="{{ want }}">{% endif %}
+<input id="q" name="q" value="{{ q }}" placeholder="Search shops" aria-label="Search shops"><button>Search</button>{% if q or want %}<a class="btn line" href="{% url 'platform' %}">Clear</a>{% endif %}</form>
+</div>
+<div class="tw"><table>
+<thead><tr><th>Shop</th><th>Owner</th><th>Status</th><th class="num">Days left</th><th>Usage</th><th>Last sign-in</th><th>Last backup</th><th></th></tr></thead>
+<tbody>{% for r in rows %}<tr>
+<td><span class="n">{{ r.shop.name }}</span><br><span class="mut">{{ r.domain }}</span><br><span class="mut">Joined {{ r.shop.created_on|date:"d M Y" }}</span></td>
+<td>{{ r.shop.owner_name }}<br><span class="mut">{{ r.shop.email }}<br>{{ r.shop.phone }}</span></td>
+<td><span class="tag t-{{ r.state }}">{{ r.state_label }}</span>{% if r.shop.plan != 'trial' %}<br><span class="mut">{{ r.shop.get_plan_display }}</span>{% endif %}</td>
+<td class="num">{% if r.days_left is None %}-{% else %}{{ r.days_left }}{% endif %}</td>
+<td>{{ r.stats.bills }} bills<br><span class="mut">{{ r.stats.products }} products</span></td>
+<td>{% if r.stats.last_login %}{{ r.stats.last_login|date:"d M Y, H:i" }}{% else %}<span class="mut">never</span>{% endif %}</td>
+<td>{% if r.backup.when %}<span{% if r.backup.stale %} style="color:var(--red);font-weight:700"{% endif %}>{{ r.backup.when|date:"d M, H:i" }}</span>{% else %}<span style="color:var(--red);font-weight:700">none</span>{% endif %}</td>
+<td class="num"><a class="btn" href="{% url 'platform_shop' r.shop.pk %}">Open</a></td>
+</tr>{% empty %}<tr><td colspan="8" class="mut">{% if q or want %}No shop matches.{% else %}No shop has signed up yet.{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="mut" style="margin-top:12px">Plans: Rs {{ prices.monthly }} a month or Rs {{ prices.yearly }} a year.</p>
+{% endblock %}

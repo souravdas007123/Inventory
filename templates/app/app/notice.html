@@ -1,0 +1,5 @@
+{% extends "app/auth_base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block lead %}{{ message }}{% endblock %}
+{% block content %}{% if link_url %}<a class="go" href="{{ link_url }}">{{ link_text|default:"Continue" }}</a>{% endif %}{% endblock %}

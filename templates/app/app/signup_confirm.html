@@ -1,0 +1,6 @@
+{% extends "app/auth_base.html" %}
+{% block title %}Confirm your email{% endblock %}
+{% block heading %}Create your shop{% endblock %}
+{% block lead %}{{ pending.shop_name }}: {{ pending.subdomain }}. Your {{ trial_days }}-day free trial starts when you press the button. Making your shop takes about a minute, so please wait on this page.{% endblock %}
+{% block content %}<form method="post" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Creating your shop...'">{% csrf_token %}
+<button class="go">Create my shop</button></form>{% endblock %}

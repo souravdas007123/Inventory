@@ -1,0 +1,40 @@
+{% extends "app/base.html" %}
+{% load icons %}
+{% block title %}Stock Audit #{{ audit.pk }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>{% icon 'search' %} Stock Audit #{{ audit.pk }}
+    {% if audit.status == 'APPLIED' %}<span class="badge green">Applied</span>{% else %}<span class="badge amber">Open</span>{% endif %}</h1>
+    <small style="color:var(--mute)">{{ audit.date|date:"d M Y" }}{% if audit.note %} · {{ audit.note }}{% endif %} · Counted: {{ counted }} / {{ total }}</small></div>
+  <a class="btn ghost" href="/stock_audits/">← Back</a>
+</div>
+{% if editable %}<div class="msg info">Enter the actual counted quantity of each product in its <b>base unit</b> (e.g. Tablet). Products left blank keep their current stock. Pause billing while counting.</div>{% endif %}
+<form method="get" class="search"><input name="q" value="{{ q }}" placeholder="Product search..."><button class="btn ghost">Search</button></form>
+<form method="post" class="card">{% csrf_token %}
+  <div class="tw"><table class="t">
+    <thead><tr><th>Product</th><th style="text-align:right">System stock</th><th style="text-align:right">Counted qty</th><th style="text-align:right">Difference</th></tr></thead>
+    <tbody>
+    {% for it in items %}<tr>
+      <td>{{ it.product.name }}{% if it.product.unit %} <small>({{ it.product.unit }})</small>{% endif %}</td>
+      <td style="text-align:right">{{ it.system_qty }}</td>
+      <td style="text-align:right">{% if editable %}<input type="number" min="0" name="count_{{ it.pk }}" value="{{ it.counted_qty|default_if_none:'' }}" data-sys="{{ it.system_qty }}" class="cnt" style="max-width:120px;text-align:right">{% else %}{{ it.counted_qty|default_if_none:"-" }}{% endif %}</td>
+      <td style="text-align:right" class="diff">{% if not editable %}{% if it.applied_diff is not None %}{{ it.applied_diff }}{% else %}-{% endif %}{% endif %}</td>
+    </tr>{% empty %}<tr><td class="empty" colspan="4">No products found.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% if editable %}<div class="bar">
+    <button class="btn" name="action" value="save">{% icon 'save' %} Save count</button>
+    <button class="btn red" name="action" value="apply" data-confirm="Stock will be set to the counted quantities and this audit will be closed. Continue?" data-confirm-yes="Yes, apply">{% icon 'check-circle' %} Save + Stock adjust (Apply)</button>
+  </div>{% endif %}
+</form>
+{% endblock %}
+{% block scripts %}{% if editable %}<script>
+function showDiff(inp) {
+  const cell = inp.closest('tr').querySelector('.diff');
+  if (inp.value === '') { cell.textContent = ''; return; }
+  const d = parseInt(inp.value, 10) - parseInt(inp.dataset.sys, 10);
+  cell.textContent = (d > 0 ? '+' : '') + d;
+  cell.style.color = d === 0 ? '' : (d < 0 ? 'var(--red)' : 'var(--green)');
+}
+document.querySelectorAll('.cnt').forEach(i => { showDiff(i); i.addEventListener('input', () => showDiff(i)); });
+</script>{% endif %}{% endblock %}

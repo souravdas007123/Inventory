@@ -1,0 +1,36 @@
+{% extends "app/base.html" %}
+{% load icons %}
+{% block title %}Profit & Loss{% endblock %}
+{% block content %}
+<div class="head"><h1>{% icon 'chart' %} Profit &amp; Loss <small style="font-size:15px;color:var(--mute)">{{ month_name }} {{ year }}</small></h1>
+  <form method="get" class="search" style="margin:0">
+    <select name="month" style="width:auto">{% for n, name in months %}<option value="{{ n }}" {% if n == month %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+    <select name="year" style="width:auto">{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+    <button class="btn">Show</button>
+  </form>
+</div>
+
+<div class="stats">
+  <div class="card stat"><small>Net Sales (after returns, excluding GST)</small><b>₹{{ sales|floatformat:2 }}</b></div>
+  <div class="card stat"><small>Gross Profit</small><b>₹{{ gross|floatformat:2 }}</b></div>
+  <div class="card stat"><small>Expenses</small><b style="color:var(--red-t)">₹{{ expenses|floatformat:2 }}</b></div>
+  <div class="card stat"><small>Net Profit / Loss</small>
+    <b style="color:{% if net >= 0 %}var(--green){% else %}var(--red){% endif %}">₹{{ net|floatformat:2 }}</b></div>
+</div>
+
+<div class="card" style="max-width:640px">
+  <table class="t">
+    <tr><td>Total Income (Sales, excluding GST)</td><td style="text-align:right;color:var(--grn-t)"><b>₹{{ sales|floatformat:2 }}</b></td></tr>
+    <tr><td>Less: Cost of Goods Sold (items sold)</td><td style="text-align:right;color:var(--red-t)">- ₹{{ cogs|floatformat:2 }}</td></tr>
+    <tr><td><b>Gross Profit</b></td><td style="text-align:right"><b>₹{{ gross|floatformat:2 }}</b></td></tr>
+    <tr><td>Less: Other Expenses (Rent, Salary, etc.)</td><td style="text-align:right;color:var(--red-t)">- ₹{{ expenses|floatformat:2 }}</td></tr>
+    <tr><td>Less: Expired / Damaged stock write-off (purchase cost)</td><td style="text-align:right;color:var(--red-t)">- ₹{{ writeoffs|floatformat:2 }}</td></tr>
+    <tr><td>Less: Kept by suppliers on returns (expired / near-expiry goods sent back)</td><td style="text-align:right;color:var(--red-t)">- ₹{{ deductions|floatformat:2 }}</td></tr>
+    <tr style="font-size:18px"><td><b>Net Profit / Loss</b></td>
+      <td style="text-align:right;color:{% if net >= 0 %}var(--green){% else %}var(--red){% endif %}"><b>₹{{ net|floatformat:2 }}</b></td></tr>
+  </table>
+  <p style="color:var(--mute);font-size:13px;margin:14px 0 0">
+    Info: this month's total purchases (excluding GST) are ₹{{ purchases|floatformat:2 }}. They are not counted in the P&amp;L, because the goods may still be in stock.
+  </p>
+</div>
+{% endblock %}
