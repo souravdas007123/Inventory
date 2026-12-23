@@ -1,3 +1,4 @@
+{% load icons %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,7 +8,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ bill.display_number }}</title>
-<style>
+<style>.ic{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @page { {% if fmt == 'thermal' %}size: 80mm auto; margin: 3mm{% else %}size: A4; margin: 12mm{% endif %} }
 *{box-sizing:border-box}
 body{margin:0;background:#eef1f5;color:#111;font:{% if fmt == 'thermal' %}11px/1.35{% else %}13px/1.45{% endif %} system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -51,9 +52,9 @@ table{width:100%;border-collapse:collapse}
 </head>
 <body>
 <div class="bar">
-  <button onclick="window.print()">🖨️ Print</button>
+  <button onclick="window.print()">{% icon 'printer' %} Print</button>
   {% if fmt == 'thermal' %}<a class="g" href="?fmt=a4">A4 format</a>{% else %}<a class="g" href="?fmt=thermal">Thermal (80mm)</a>{% endif %}
-  <a class="g" href="{{ wa_link }}" target="_blank" rel="noopener">💬 WhatsApp</a>
+  {% if bill.status != 'CANCELLED' %}<a class="g" href="{{ wa_link }}" target="_blank" rel="noopener">{% icon 'message' %} WhatsApp</a>{% endif %}
   <a class="g" href="/bills/">← Billing</a>
 </div>
 

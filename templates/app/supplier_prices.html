@@ -1,18 +1,20 @@
 {% extends "app/base.html" %}
+{% load icons %}
 {% block title %}Supplier Prices{% endblock %}
 {% block content %}
-<div class="head"><h1>⚖️ Supplier Prices</h1>
+<div class="head"><h1>{% icon 'scale' %} Supplier Prices</h1>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-    <a class="btn ghost" href="?{{ base }}&export=xlsx" title="Download this list as Excel">⬇ Excel</a>
+    <a class="btn ghost" href="?{{ base }}&export=xlsx" title="Download this list as Excel">{% icon 'download' %} Excel</a>
     <a class="btn ghost" href="?{{ base }}&export=csv">CSV</a>
   </div></div>
 <div class="msg info">Compare what each supplier charged for the same product. Prices come from your Purchases / Stock Entry (total paid incl. GST ÷ quantity in base units), so different pack sizes can be compared fairly. Click <b>Compare</b> to see every supplier and the full price history.</div>
 <div class="card">
-  <form class="search" method="get">
-    <input name="q" value="{{ q }}" placeholder="Search product, composition or barcode...">
+  <form class="search" method="get" data-live="live-region">
+    <input name="q" value="{{ q }}" placeholder="Search product, composition or barcode..." autocomplete="off" aria-label="Search" enterkeyhint="search">
     <label style="display:flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" name="multi" value="1" {% if multi %}checked{% endif %} onchange="this.form.submit()" style="width:auto"> Only products bought from 2+ suppliers</label>
     <button class="btn ghost">Search</button>
   </form>
+  <div id="live-region" aria-live="polite">
   <div class="tw"><table class="t">
     <thead><tr><th>Product</th><th>Suppliers</th><th>Cheapest</th><th>Costliest</th><th>Possible saving</th><th>Last purchase</th><th></th></tr></thead>
     <tbody>
@@ -35,5 +37,7 @@
       {% if page.has_next %}<a class="btn ghost sm" href="?{{ base }}&page={{ page.next_page_number }}">Next ›</a><a class="btn ghost sm" href="?{{ base }}&page={{ page.paginator.num_pages }}">»</a>{% endif %}
     {% endif %}
   </div>
+  </div>
 </div>
 {% endblock %}
+{% block scripts %}<script>{% include "app/livesearch.js" %}</script>{% endblock %}

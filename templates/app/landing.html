@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MedSync – Pharmacy Billing &amp; GST Software for Medical Stores</title>
-<meta name="description" content="MedSync is pharmacy software for Indian medical stores: GST billing, batch and expiry tracking, supplier prices, Schedule H register and CA export.">
+<title>Socialfly Medicine billing software – Pharmacy Billing &amp; GST Software for Medical Stores</title>
+<meta name="description" content="Socialfly Medicine billing software is pharmacy software for Indian medical stores: GST billing, batch and expiry tracking, supplier prices, Schedule H register and CA export.">
 <link rel="canonical" href="{{ site_url }}/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#0a2f2a">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="MedSync">
-<meta property="og:title" content="MedSync – Pharmacy Billing, GST, Batch &amp; Expiry Software">
+<meta property="og:site_name" content="Socialfly Medicine billing software">
+<meta property="og:title" content="Socialfly Medicine billing software – Pharmacy Billing, GST, Batch &amp; Expiry Software">
 <meta property="og:description" content="Fast GST billing, batch and expiry tracking, supplier prices, Schedule H register and CA-ready Excel export for medical stores.">
 <meta property="og:url" content="{{ site_url }}/">
 <meta property="og:image" content="{{ site_url }}/og.png">
@@ -22,16 +22,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"SoftwareApplication","name":"MedSync","applicationCategory":"BusinessApplication","operatingSystem":"Web browser","url":"{{ site_url }}/","description":"Pharmacy inventory, GST billing, batch and expiry management software for medical stores in India.","featureList":["GST billing with barcode scan","Batch and expiry (FEFO) tracking","Alternative medicine suggestion","Supplier price comparison","Reorder suggestions","Schedule H/H1/X drug register","GSTR-1, GSTR-3B and HSN reports","Accountant Excel export","Customer credit ledger","Sales and purchase returns","Import from Excel","Daily automatic backup","Measured health score"],"offers":{"@type":"Offer","description":"Free demo on request","price":"0","priceCurrency":"INR"}},
-{"@type":"FAQPage","mainEntity":[
-{"@type":"Question","name":"Where is my data stored?","acceptedAnswer":{"@type":"Answer","text":"In your own database on your own server. Nothing is shared with anyone, and a compressed backup is taken every day."}},
-{"@type":"Question","name":"Do I need special hardware?","acceptedAnswer":{"@type":"Answer","text":"No. MedSync runs in a web browser on any computer, tablet or phone. A barcode scanner works like a keyboard."}},
-{"@type":"Question","name":"Can my accountant use it?","acceptedAnswer":{"@type":"Answer","text":"Yes. One Excel export has the sales and purchase registers, credit and debit notes, GST by rate, expenses and payments. The GST page also gives GSTR-1, GSTR-3B and HSN summaries."}},
-{"@type":"Question","name":"Is Schedule H and H1 selling tracked?","acceptedAnswer":{"@type":"Answer","text":"Yes. Billing asks for the doctor and patient details for scheduled drugs, and the drug register exports to Excel."}},
-{"@type":"Question","name":"Can I move my existing stock into MedSync?","acceptedAnswer":{"@type":"Answer","text":"Yes. Products, stock and purchases can be imported from Excel or CSV. You see a preview and any problems before anything is saved."}},
-{"@type":"Question","name":"What happens to expired medicines?","acceptedAnswer":{"@type":"Answer","text":"Expired batches are never billed. They are listed on the expiry page, and you can return them to the supplier or write them off, and stock and accounts adjust automatically."}},
-{"@type":"Question","name":"Can several staff use it at once?","acceptedAnswer":{"@type":"Answer","text":"Yes. Each person has a login with a role, so billing staff, purchase staff and the owner each see only what they need."}},
-{"@type":"Question","name":"How do I know the numbers are right?","acceptedAnswer":{"@type":"Answer","text":"The owner's health score compares stock with batches, opens the latest backup to check it, times the pages on your own server and lists every problem with its reason."}}]}]}
+{"@type":"SoftwareApplication","name":"Socialfly Medicine billing software","applicationCategory":"BusinessApplication","operatingSystem":"Web browser","url":"{{ site_url }}/","description":"Pharmacy inventory, GST billing, batch and expiry management software for medical stores in India.","featureList":["GST billing with barcode scan","Batch and expiry (FEFO) tracking","Alternative medicine suggestion","Supplier price comparison","Reorder suggestions","Schedule H/H1/X drug register","GSTR-1, GSTR-3B and HSN reports","Accountant Excel export","Customer credit ledger","Sales and purchase returns","Import from Excel","Daily automatic backup","Measured health score"],"offers":{% if pricing %}[{"@type":"Offer","name":"Monthly plan","price":"{{ price_monthly }}","priceCurrency":"INR"},{"@type":"Offer","name":"Yearly plan","price":"{{ price_yearly }}","priceCurrency":"INR"}]{% else %}{"@type":"Offer","description":"Free trial for every new shop","price":"0","priceCurrency":"INR"}{% endif %}},
+{% if faq_ld %}{"@type":"FAQPage","mainEntity":{{ faq_ld }}}{% else %}{"@type":"WebSite","name":"Socialfly Medicine billing software","url":"{{ site_url }}/"}{% endif %}]}
 </script>
 <style>
 :root{--bg:#f2f7f4;--paper:#fff;--ink:#0a2f2a;--mut:#3f5a54;--line:#cfdcd6;--deep:#0a2f2a;--on-deep:#e9f5f1;--amber:#d98324;--amber-d:#9a5a0f;--red:#b42318;--green:#13795b;--foil:#e6ecea}
@@ -62,7 +54,8 @@ header .btn{padding:8px 16px;font-size:15px}
 .hero .w{display:grid;grid-template-columns:1.1fr .9fr;gap:44px;align-items:center}
 .hero .lead{font-size:19px;color:#bfd8d1;max-width:31em;margin-bottom:26px}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
-.keys{margin-top:26px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:#bfd8d1;font-size:14px}
+.assure{margin:14px 0 0;font-size:15px;color:#bfd8d1}
+.keys{margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:#bfd8d1;font-size:14px}
 kbd{font:600 13px ui-monospace,Consolas,monospace;background:#16443d;border:1px solid #2c6b60;border-bottom-width:3px;border-radius:6px;padding:2px 8px;color:#e9f5f1}
 .slip{position:relative;background:#fffef9;color:#15211f;font:13px/1.5 ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;padding:20px 20px 26px;max-width:380px;margin-left:auto;transform:rotate(1.6deg);box-shadow:0 24px 50px rgb(0 0 0/.35);
 -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 100% repeat-x;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 100% repeat-x}
@@ -116,6 +109,7 @@ section.p{background:var(--paper);border-block:1px solid var(--line)}
 .bt{display:block;aspect-ratio:16/9;overflow:hidden;border-radius:8px;margin-bottom:14px;background:var(--deep)}
 .bt svg,.bt img{display:block;width:100%;height:100%;object-fit:cover}
 .grid>div{padding:20px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0}
+#why .grid{grid-template-columns:repeat(3,1fr)}@media(max-width:900px){#why .grid{grid-template-columns:1fr}}
 .grid h3,.sm{font-size:16px;margin-bottom:4px}.sm{display:block;line-height:1.3}
 .grid p{margin:0;font-size:14.5px;color:var(--mut);line-height:1.5}
 .guard{columns:2;column-gap:44px;margin:0;padding:0;list-style:none}
@@ -136,22 +130,39 @@ details[open] summary::after{content:"–"}
 summary::-webkit-details-marker{display:none}
 details p{margin:10px 0 0;color:var(--mut);max-width:44em}
 .ann{background:var(--amber);color:#2b1d00;text-align:center;padding:9px 16px;font-weight:700;font-size:15px}
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;max-width:760px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:6px}
 .plans>div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:22px}
 .plans .pn{display:block;font-weight:700;color:var(--mut);font-size:15px}
-.plans .pr{display:block;font:700 34px Georgia,serif;margin:6px 0 2px;color:var(--ink)}
+.plans .pr{display:block;font:700 38px Georgia,serif;margin:6px 0 2px;color:var(--ink)}
+.plans .pr small{font:600 15px system-ui,sans-serif;color:var(--mut)}
+.plans>div{position:relative}
+.plans .flag{position:absolute;top:-12px;right:18px;background:var(--amber);color:#1b1305;font-weight:700;font-size:13px;padding:3px 12px;border-radius:99px}
 .plans p{margin:0 0 14px;color:var(--mut);font-size:14.5px}
 .plans .best{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber) inset}
+.incl2{margin-top:30px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:26px 26px 20px}
+.incl2 h3{font-size:20px;margin:0 0 18px}
+.incl2 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:22px}
+.incl2 .gt{display:block;font-weight:700;color:var(--amber-d);margin-bottom:8px;font-size:15px}
+.incl2 ul{list-style:none;margin:0;padding:0;font-size:15px;color:var(--mut)}
+.incl2 li{position:relative;padding:0 0 8px 24px;line-height:1.4}
+.incl2 li::before{content:"";position:absolute;left:2px;top:5px;width:12px;height:7px;border-left:3px solid var(--green);border-bottom:3px solid var(--green);transform:rotate(-45deg)}
+.incl2 .fine{margin:12px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:14.5px;color:var(--mut)}
 .pnote{margin-top:16px;color:var(--mut);font-size:15px}
 .final{background:var(--deep);color:var(--on-deep);padding:72px 0}
 .final .w{display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center}
 .final p{color:#bfd8d1;font-size:18px}
-footer{background:var(--deep);color:#9bb8b0;font-size:14px;padding:22px 0 30px;border-top:1px solid #16443d}
-footer .w{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
-footer a{margin-right:16px;text-decoration:none}footer .sh{flex-basis:100%}
+footer{background:var(--deep);color:#9bb8b0;font-size:15px;padding:44px 0 26px;border-top:1px solid #16443d}
+footer .fcols{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:34px}
+footer .fb p{margin:10px 0 8px;max-width:26em;line-height:1.55}
+footer .fl{color:#fff;font-size:20px;font-weight:800;letter-spacing:-.3px}
+footer .fh{display:block;margin-bottom:10px;color:#e9f5f1;font-weight:700}
+footer a{display:block;margin:0 0 8px;text-decoration:none;color:#9bb8b0}footer a:hover{color:#fff;text-decoration:underline}
+footer .so{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:#e9f5f1;font-weight:700}footer .so a{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin:0;border-radius:50%;background:#16443d;color:#e9f5f1}footer .so a:hover{background:#1f6a5e;color:#fff;text-decoration:none}
+footer .legal{grid-column:1/-1;font-size:14px}
 :focus-visible{outline:3px solid var(--amber);outline-offset:3px}
-@media(max-width:900px){.chip{left:8px}.hero .w,.row,.final .w{grid-template-columns:1fr}.row.rev .txt{order:0}.row{gap:26px}.slipwrap{margin:0 auto}.slip{margin:0 auto}.facts .w{grid-template-columns:1fr 1fr}.day{grid-template-columns:1fr 1fr}.day li{padding-bottom:20px}.steps,.roles{grid-template-columns:1fr}.guard{columns:1}nav a.h{display:none}section{padding:48px 0}.hero{padding:40px 0 52px}}
-@media(max-width:480px){.day{grid-template-columns:1fr}.facts .w{grid-template-columns:1fr}.hs{flex-direction:column;align-items:stretch}.ring{margin:0 auto}}
+@media(max-width:900px){.chip{left:8px}.hero .w,.row,.final .w{grid-template-columns:1fr}.row.rev .txt{order:0}.row{gap:26px}.slipwrap{margin:0 auto}.slip{margin:0 auto}.facts .w{grid-template-columns:1fr 1fr}.day{grid-template-columns:1fr 1fr}.day li{padding-bottom:20px}.steps,.roles{grid-template-columns:1fr}.guard{columns:1}nav a.h{display:none}section{padding:48px 0}.hero{padding:40px 0 52px}footer .fcols{grid-template-columns:1fr 1fr}footer .fb{grid-column:1/-1}}
+@media(max-width:700px){.plans{grid-template-columns:1fr}}
+@media(max-width:480px){footer .fcols{grid-template-columns:1fr}.day{grid-template-columns:1fr}.facts .w{grid-template-columns:1fr}.hs{flex-direction:column;align-items:stretch}.ring{margin:0 auto}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -159,20 +170,21 @@ footer a{margin-right:16px;text-decoration:none}footer .sh{flex-basis:100%}
 {% if site_notice %}<div class="ann" role="status">{{ site_notice }}</div>{% endif %}
 <header>
 <div class="w">
-<a class="logo" href="/" aria-label="MedSync home"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#0b7d6e"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#lgL)"/><path d="M9.4 23.8A24 24 0 0 1 50.4 16.6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M54.6 21.6L53.6 13.9L47.2 19.3Z" fill="#fff"/><path d="M54.6 40.2A24 24 0 0 1 13.6 47.4" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M9.4 42.4L10.4 50.1L16.8 44.7Z" fill="#fff"/><g transform="rotate(-45 32 32)"><path d="M32 26.0H24.5A6.0 6.0 0 0 0 24.5 38.0H32Z" fill="#fff"/><path d="M32 26.0H39.5A6.0 6.0 0 0 1 39.5 38.0H32Z" fill="#f5a524"/></g></svg>MedSync</a>
-<nav aria-label="Main"><a class="h" href="#features">Features</a><a class="h" href="#day">A day with MedSync</a><a class="h" href="#safe">Safety</a>{% if pricing %}<a class="h" href="#pricing">Pricing</a>{% endif %}<a class="h" href="#faq">FAQ</a><a class="h" href="/blog/">Blog</a>{% if cta_url != '/login/' %}<a href="{% url 'login' %}">Login</a>{% endif %}<a class="btn" href="{{ cta_url }}">{{ cta_nav }}</a></nav>
+<a class="logo" href="/" aria-label="Socialfly Medicine billing software home"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#0b7d6e"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#lgL)"/><path d="M9.4 23.8A24 24 0 0 1 50.4 16.6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M54.6 21.6L53.6 13.9L47.2 19.3Z" fill="#fff"/><path d="M54.6 40.2A24 24 0 0 1 13.6 47.4" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M9.4 42.4L10.4 50.1L16.8 44.7Z" fill="#fff"/><g transform="rotate(-45 32 32)"><path d="M32 26.0H24.5A6.0 6.0 0 0 0 24.5 38.0H32Z" fill="#fff"/><path d="M32 26.0H39.5A6.0 6.0 0 0 1 39.5 38.0H32Z" fill="#f5a524"/></g></svg>Socialfly Medicine billing software</a>
+<nav aria-label="Main"><a class="h" href="#features">Features</a><a class="h" href="#day">A day with Socialfly Medicine billing software</a><a class="h" href="#safe">Safety</a>{% if pricing %}<a class="h" href="#pricing">Pricing</a>{% endif %}<a class="h" href="#faq">FAQ</a><a class="h" href="/blog/">Blog</a>{% if cta_url != '/login/' %}<a href="{% url 'login' %}">Login</a>{% endif %}<a class="btn" href="{{ cta_url }}">{{ cta_nav }}</a></nav>
 </div>
 </header>
 <main>
 <div class="hero"><div class="w">
 <div>
-<h1>Pharmacy billing and GST software for medical stores</h1>
-<p class="lead">MedSync is pharmacy software that bills in seconds, sells the oldest batch first, warns you before medicines expire, and hands your accountant a ready Excel. Medical stores type less because it fills in what it can, so the numbers stay right, without the guesswork.</p>
+<h1>{% if home.hero_title %}{{ home.hero_title }}{% else %}Pharmacy billing and GST software for medical stores{% endif %}</h1>
+<p class="lead">{% if home.hero_lead %}{{ home.hero_lead }}{% else %}Socialfly Medicine billing software is pharmacy software that bills in seconds, sells the oldest batch first, warns you before medicines expire, and hands your accountant a ready Excel. Medical stores type less because it fills in what it can, so the numbers stay right, without the guesswork.{% endif %}</p>
 <div class="cta"><a class="btn" href="{{ cta_url }}">{{ cta_hero }}</a><a class="btn o" href="#features">See what it does</a></div>
+{% if pricing %}<p class="assure">Free for {{ trial_days }} days. No card needed. Stop any time.</p>{% endif %}
 <div class="keys" aria-label="Billing keys"><span>Billing in three keys:</span><kbd>F2</kbd> search <kbd>Enter</kbd> next field <kbd>F9</kbd> save</div>
 </div>
 <div class="slipwrap">
-<div class="slip" role="img" aria-label="Illustration of a MedSync bill with items, GST, batch expiry and an alternative medicine suggestion">
+<div class="slip" role="img" aria-label="Illustration of a Socialfly Medicine billing software bill with items, GST, batch expiry and an alternative medicine suggestion">
 <div class="st">YOUR MEDICAL STORE</div>
 <div class="c">GSTIN 19XXXXX0000X1Z5</div>
 <hr>
@@ -195,11 +207,22 @@ footer a{margin-right:16px;text-decoration:none}footer .sh{flex-basis:100%}
 <div><span class="w7">Runs in any browser</span><span>Computer, tablet or phone. No special hardware.</span></div>
 <div><span class="w7">Barcode ready</span><span>A scanner works like a keyboard. Scan, and the cursor stays put.</span></div>
 <div><span class="w7">Daily backup</span><span>Taken every day, and the latest one is actually opened and checked.</span></div>
-<div><span class="w7">Your data, your server</span><span>Nothing is shared with anyone.</span></div>
+<div><span class="w7">Private to your shop</span><span>Every shop has its own space. Nobody else can see your data.</span></div>
 </div></div>
 
+<section id="why"><div class="w">
+<div class="head"><h2>Built for how medical stores really work</h2><p>Things a busy chemist runs into every week, handled inside Socialfly Medicine billing software. All of them are in the application today.</p></div>
+<div class="grid">
+<div><span class="w7 sm">Keep billing when the internet drops</span><p>Open New Bill once with internet and the medicine list is kept on your device. If the connection goes, keep billing: each bill waits on the device and is sent when the internet is back. Every bill carries a one-time key, so it can never be saved twice.</p></div>
+<div><span class="w7 sm">GSTR-2B check</span><p>Upload the GSTR-2B file you download from the GST portal. Socialfly Medicine billing software compares it with your purchases and shows what matches, what is missing and what differs, so you can sort it out with the supplier before filing and keep your input credit.</p></div>
+<div><span class="w7 sm">The owner hears about risky changes</span><p>When a staff member deletes a record, edits a bill, makes a return, writes stock off or applies a stock count, the owner gets an e-mail. Everything is also in the audit log, and every sign-in is recorded with its IP address.</p></div>
+<div><span class="w7 sm">Reminders that are ready to use</span><p>Refill list: customers who buy BP, sugar or thyroid medicines regularly and are about to run out. Payment reminders: who owes you and for how long, with a WhatsApp message already written for each.</p></div>
+<div><span class="w7 sm">The salt is always in sight</span><p>The salt is shown under every row while you bill. Out of stock? Socialfly Medicine billing software shows the same salt that is in stock, cheapest first, and adds it in one tap. Medicine Finder lists every brand of one salt.</p></div>
+<div><span class="w7 sm">Scan with a phone camera</span><p>On a phone whose browser supports it (for example Chrome on Android) the camera reads barcodes, so no scanner is needed. Add Socialfly Medicine billing software to the home screen and it opens like an app.</p></div>
+</div></div></section>
+
 <section id="day"><div class="w">
-<div class="head"><h2>A day in your shop, with MedSync</h2><p>It follows the way a chemist's day really goes, from the first look at the shelves to the last backup.</p></div>
+<div class="head"><h2>A day in your shop, with Socialfly Medicine billing software</h2><p>It follows the way a chemist's day really goes, from the first look at the shelves to the last backup.</p></div>
 <ol class="day">
 <li><span class="w7">Open the shop</span>The dashboard shows low stock, what expires this month and any supplier price that jumped.</li>
 <li><span class="w7">Serve customers</span>Scan or search, bill, print. Credit, cash, UPI or card, with scheduled drugs handled as the law asks.</li>
@@ -226,7 +249,7 @@ footer a{margin-right:16px;text-decoration:none}footer .sh{flex-basis:100%}
 <div class="bar"><span>New bill</span><span>Hold · F9 Save</span></div>
 <div class="sc"><table><thead><tr><th>Medicine</th><th>Qty</th><th>Unit</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead>
 <tbody><tr><td>Dolo 650</td><td>2</td><td>Strip</td><td class="n">28.57</td><td class="n">64.00</td></tr>
-<tr><td>Cetrizine 10 <span class="b r">OUT OF STOCK</span></td><td>1</td><td>Strip</td><td class="n">—</td><td class="n">—</td></tr></tbody></table></div>
+<tr><td>Cetirizine 10 <span class="b r">OUT OF STOCK</span></td><td>1</td><td>Strip</td><td class="n">—</td><td class="n">—</td></tr></tbody></table></div>
 <div class="alt"><b>Same composition in stock:</b> Okacet 10 · ₹18 &nbsp; <span class="b g">Use this</span></div>
 </div></div>
 </div>
@@ -293,7 +316,7 @@ footer a{margin-right:16px;text-decoration:none}footer .sh{flex-basis:100%}
 <ul>
 <li><span class="w7">Data (40):</span> stock against batches, negative batches.</li>
 <li><span class="w7">Safety (25):</span> backup age, whether the latest backup really opens, database integrity, secure settings.</li>
-<li><span class="w7">Speed (20):</span> pages timed on your own server.</li>
+<li><span class="w7">Speed (20):</span> pages timed on the server.</li>
 <li><span class="w7">Shop (15):</span> expired stock, low stock, missing MRP and HSN.</li>
 </ul></div>
 <div><div class="win" role="img" aria-label="Illustration of the health score with sample numbers">
@@ -330,45 +353,53 @@ footer a{margin-right:16px;text-decoration:none}footer .sh{flex-basis:100%}
 <div><span class="w7 sm">Invoices and notes</span><p>Printable invoices, credit notes and debit notes.</p></div>
 <div><span class="w7 sm">Expenses and salary</span><p>Record running costs so profit and loss is the true figure.</p></div>
 <div><span class="w7 sm">Roles</span><p>Owner, billing and purchase staff each see their own pages.</p></div>
+<div><span class="w7 sm">Fast and dead stock</span><p>See what sells quickly and what only sits on the shelf.</p></div>
+<div><span class="w7 sm">Medicine Finder</span><p>Type a name or a salt and see every medicine with the same composition, in stock first.</p></div>
+<div><span class="w7 sm">Live search</span><p>Product lists, the finder and supplier prices show matches as you type.</p></div>
+<div><span class="w7 sm">2-step sign-in</span><p>After the password, a 6-digit code by e-mail, with recovery codes if you cannot reach your e-mail.</p></div>
 </div></div></section>
 
 <section id="safe"><div class="w">
-<div class="head"><h2>Safe by design</h2><p>Your shop data is your business. MedSync is built so you stay in control of it.</p></div>
+<div class="head"><h2>Safe by design</h2><p>Your shop data is your business. Socialfly Medicine billing software is built so you stay in control of it.</p></div>
 <div class="roles">
 <div><h3>Backups you can trust</h3><p>A compressed backup every day, kept for you to restore, and the owner is warned if one is missed.</p></div>
 <div><h3>Access you control</h3><p>Role-based logins, owner-only pages, login throttling after repeated wrong passwords and an audit log.</p></div>
-<div><h3>Data that stays yours</h3><p>It lives in your own database on your own server. Debug details are switched off, and logins are forced onto a secure connection.</p></div>
+<div><h3>Data that stays yours</h3><p>Each shop gets its own private space, and we never sell or share it. Sign-in runs over a secure connection, and your reports export to Excel whenever you want them.</p></div>
 </div></div></section>
 
 <section class="p"><div class="w">
 <div class="head"><h2>Start without stopping the shop</h2><p>You do not need to stop selling to switch.</p></div>
 <ol class="steps">
-<li><span class="w7">Tell us about your shop</span>We set up your units, GST rates and staff logins.</li>
+{% if pricing %}<li><span class="w7">Create your shop</span>Sign up with your email. It takes a minute, needs no card, and your shop gets its own web address.</li>{% else %}<li><span class="w7">Tell us about your shop</span>We set up your units, GST rates and staff logins.</li>{% endif %}
 <li><span class="w7">Bring your stock</span>Upload your Excel sheet, check the preview and save. Old data stays in your file.</li>
-<li><span class="w7">Start billing</span>Your first bill takes a minute. We stay with you while your staff learn.</li>
+<li><span class="w7">Start billing</span>Your first bill takes a minute.{% if pricing %} Write to us any time while your staff learn.{% else %} We stay with you while your staff learn.{% endif %}</li>
 </ol>
 </div></section>
 
 {% if pricing %}<section id="pricing" class="p"><div class="w">
-<div class="head"><h2>Simple pricing for every shop</h2><p>Try everything free for {{ trial_days }} days. No card is needed. Then pick a plan. Each plan has every feature, so you never pay extra for a report.</p></div>
+<div class="head"><h2>Simple pricing for every shop</h2><p>Try everything free for {{ trial_days }} days. No card is needed. Then pick a plan. Each plan has every feature, so you never pay extra for a report. Prices include GST.</p></div>
 <div class="plans">
-<div><span class="pn">Monthly</span><span class="pr">Rs {{ price_monthly }}</span><p>a month. Stop whenever you like. Your data stays with you.</p><a class="btn" href="/signup/">Try the monthly plan free</a></div>
-<div class="best"><span class="pn">Yearly{% if price_saving %}, save Rs {{ price_saving }}{% endif %}</span><span class="pr">Rs {{ price_yearly }}</span><p>a year. The best value for a shop that is here to stay.</p><a class="btn" href="/signup/">Try the yearly plan free</a></div>
+<div><span class="pn">Monthly</span><span class="pr">Rs {{ price_monthly }}<small> a month</small></span><p>Stop whenever you like. Your data stays with you.</p><a class="btn" href="/signup/">Try the monthly plan free</a></div>
+<div class="best"><span class="flag">Best value</span><span class="pn">Yearly{% if price_saving %}, save Rs {{ price_saving }}{% endif %}</span><span class="pr">Rs {{ price_yearly }}<small> a year</small></span><p>That is about Rs {{ price_yearly_month }} a month, for a shop that is here to stay.</p><a class="btn" href="/signup/">Try the yearly plan free</a></div>
+</div>
+<div class="incl2">
+<h3>Everything in both plans</h3>
+<div class="cols">
+<div><span class="gt">Billing</span><ul><li>Fast GST bills with barcode scan</li><li>Oldest batch sold first</li><li>Same-composition medicine when out of stock</li><li>Hold and resume bills</li><li>Customer credit and ledger</li></ul></div>
+<div><span class="gt">Stock and expiry</span><ul><li>Batch-wise stock with expiry dates</li><li>Expiry page, returns and write-offs</li><li>Stock count against the shelf</li><li>Low stock and reorder suggestions</li><li>Rack and location for each product</li></ul></div>
+<div><span class="gt">Purchasing</span><ul><li>Supplier price comparison</li><li>Alerts when a price rises</li><li>Purchase orders by print, email or WhatsApp</li><li>Warnings for duplicate or odd entries</li><li>Import from Excel</li></ul></div>
+<div><span class="gt">Accounts and GST</span><ul><li>One Excel file for your accountant</li><li>GSTR-1, GSTR-3B and HSN reports</li><li>Schedule H, H1 and X register</li><li>Profit and loss with expenses and salary</li><li>Daily summary by email or WhatsApp</li></ul></div>
+<div><span class="gt">Safety and staff</span><ul><li>Staff logins with roles</li><li>Daily backup, checked</li><li>A measured health score</li><li>Audit log of important changes</li><li>Secure sign-in</li></ul></div>
+</div>
+<p class="fine">No setup fee, and no extra charge for reports or staff logins. When a plan ends, your shop becomes read-only and nothing is deleted.</p>
 </div>
 <p class="pnote">Questions before you start?{% if contact_whatsapp %} <a href="{{ contact_whatsapp }}" rel="noopener nofollow">Ask us on WhatsApp</a>{% endif %}{% if contact_email %} <a href="mailto:{{ contact_email }}">Write to {{ contact_email }}</a>{% endif %}{% if not contact_whatsapp and not contact_email %} Sign up and we will help you set up.{% endif %}</p>
 </div></section>{% endif %}
 
-<section id="faq"><div class="w">
+{% if faqs %}<section id="faq"><div class="w">
 <div class="head"><h2>Questions shop owners ask</h2></div>
-<details><summary>Where is my data stored?</summary><p>In your own database on your own server. Nothing is shared with anyone, and a compressed backup is taken every day.</p></details>
-<details><summary>Do I need special hardware?</summary><p>No. MedSync runs in a web browser on any computer, tablet or phone. A barcode scanner works like a keyboard.</p></details>
-<details><summary>Can my accountant use it?</summary><p>Yes. One Excel export has the sales and purchase registers, credit and debit notes, GST by rate, expenses and payments. The GST page also gives GSTR-1, GSTR-3B and HSN summaries.</p></details>
-<details><summary>Is Schedule H and H1 selling tracked?</summary><p>Yes. Billing asks for the doctor and patient details for scheduled drugs, and the drug register exports to Excel.</p></details>
-<details><summary>Can I move my existing stock into MedSync?</summary><p>Yes. Products, stock and purchases can be imported from Excel or CSV. You see a preview and any problems before anything is saved.</p></details>
-<details><summary>What happens to expired medicines?</summary><p>Expired batches are never billed. They are listed on the expiry page, and you can return them to the supplier or write them off. Stock and accounts adjust automatically.</p></details>
-<details><summary>Can several staff use it at once?</summary><p>Yes. Each person has a login with a role, so billing staff, purchase staff and the owner each see only what they need.</p></details>
-<details><summary>How do I know the numbers are right?</summary><p>The owner's health score compares stock with batches, opens the latest backup to check it, times the pages on your own server and lists every problem with its reason.</p></details>
-</div></section>
+{% for f in faqs %}<details><summary>{{ f.question }}</summary><p>{{ f.answer }}</p></details>
+{% endfor %}</div></section>{% endif %}
 
 {% if latest_posts %}<section class="p"><div class="w">
 <div class="head"><h2>From the blog</h2><p>Practical reading for medical store owners.</p></div>
@@ -377,10 +408,16 @@ footer a{margin-right:16px;text-decoration:none}footer .sh{flex-basis:100%}
 </div></section>{% endif %}
 
 <div class="final"><div class="w">
-<div><h2>See it with your own medicines</h2><p>Send us a message. We will show you a demo with your kind of stock and bills, and answer your questions.</p></div>
+{% if pricing %}<div><h2>{% if home.final_title %}{{ home.final_title }}{% else %}Try it with your own medicines{% endif %}</h2><p>{% if home.final_text %}{{ home.final_text }}{% else %}Create your shop and bill your first customer today. It is free for {{ trial_days }} days, needs no card, and you can stop whenever you like.{% endif %}</p></div>{% else %}<div><h2>{% if home.final_title %}{{ home.final_title }}{% else %}See it with your own medicines{% endif %}</h2><p>{% if home.final_text %}{{ home.final_text }}{% else %}Send us a message. We will show you a demo with your kind of stock and bills, and answer your questions.{% endif %}</p></div>{% endif %}
 <div><a class="btn" href="{{ cta_url }}">{{ cta_final }}</a></div>
 </div></div>
 </main>
-<footer><div class="w"><div><a href="#features">Product features</a><a href="#day">A day in the shop</a><a href="#safe">Safety and backups</a>{% if pricing %}<a href="#pricing">Plans and prices</a>{% endif %}<a href="#faq">Questions and answers</a><a href="/blog/">Blog articles</a><a href="{% url 'login' %}">Sign in</a></div><div>© MedSync. Pharmacy inventory and billing software. Pictures use sample data.</div><div class="sh">Share MedSync: <a href="https://wa.me/?text={{ site_url|urlencode:"" }}%2F" target="_blank" rel="noopener nofollow">WhatsApp</a><a href="https://www.facebook.com/sharer/sharer.php?u={{ site_url|urlencode:"" }}%2F" target="_blank" rel="noopener nofollow">Facebook</a><a href="https://twitter.com/intent/tweet?url={{ site_url|urlencode:"" }}%2F" target="_blank" rel="noopener nofollow">X (Twitter)</a><a href="https://www.linkedin.com/sharing/share-offsite/?url={{ site_url|urlencode:"" }}%2F" target="_blank" rel="noopener nofollow">LinkedIn</a><a href="https://t.me/share/url?url={{ site_url|urlencode:"" }}%2F" target="_blank" rel="noopener nofollow">Telegram</a></div></div></footer>
+<footer><div class="w fcols">
+<div class="fb"><span class="fl">Socialfly Medicine billing software</span><p>Pharmacy inventory and billing software for medical stores in India. GST billing, batch and expiry tracking and reports for your accountant.</p>{% if contact_whatsapp or contact_email %}<p>{% if contact_whatsapp %}<a href="{{ contact_whatsapp }}" rel="noopener nofollow">Chat on WhatsApp</a>{% endif %}{% if contact_email %}<a href="mailto:{{ contact_email }}">Email us</a>{% endif %}</p>{% endif %}</div>
+<div><span class="fh">Product</span><a href="#features">Product features</a><a href="#day">A day in the shop</a><a href="#safe">Safety and backups</a>{% if pricing %}<a href="#pricing">Plans and prices</a>{% endif %}<a href="#faq">Questions and answers</a><a href="/blog/">Blog articles</a></div>
+<div><span class="fh">Account and policies</span><a href="{% url 'login' %}">Sign in</a>{% if pricing %}<a href="/signup/">Sign up free</a>{% endif %}<a href="/terms/">Terms of use</a><a href="/privacy/">Privacy policy</a><a href="/refund/">Refund and cancellation</a></div>
+{% if socials %}<div class="so"><span>Follow us:</span>{% for s in socials %}<a href="{{ s.url }}" target="_blank" rel="noopener nofollow me" aria-label="{{ s.label }}" title="{{ s.label }}">{{ s.svg }}</a>{% endfor %}</div>{% endif %}
+<div class="legal">&copy; Socialfly Medicine billing software. All rights reserved. Pictures on this page use sample data.</div>
+</div></footer>
 </body>
 </html>
